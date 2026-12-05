@@ -1,25 +1,16 @@
-
-/* =================================
-   AAROGYA AI - GLOBAL DESIGN SYSTEM
-================================= */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
-  font-family: Inter, "Segoe UI", sans-serif;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  color: #17334a;
-  background: #f2f8fc;
-
-  --transition: 700ms ease;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --mouse-x: 50%;
+  --mouse-y: 50%;
+  --scroll-progress: 0%;
 }
 
 * {
+  box-sizing: border-box;
   margin: 0;
   padding: 0;
-  box-sizing: border-box;
 }
 
 html {
@@ -27,51 +18,229 @@ html {
 }
 
 body {
-  min-width: 320px;
-  min-height: 100vh;
+  font-family: var(--font-sans);
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
-button,
-input,
-textarea {
-  font: inherit;
+/* Adaptive Circadian Themes */
+.theme-morning {
+  --bg-page: radial-gradient(circle at 15% 15%, #e0f2fe 0%, #f0f9ff 42%, #ccfbf1 100%);
+  --card-bg: rgba(255, 255, 255, 0.82);
+  --card-solid: #ffffff;
+  --card-border: rgba(14, 165, 233, 0.18);
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --accent: #0284c7;
+  --accent-2: #0d9488;
+  --accent-soft: rgba(2, 132, 199, 0.12);
+  --spotlight: rgba(56, 189, 248, 0.22);
+  --hero-surface: linear-gradient(125deg, #bae6fd 0%, #e0f2fe 50%, #ddd6fe 100%);
 }
 
-button {
+.theme-afternoon {
+  --bg-page: radial-gradient(circle at 80% 10%, #cffafe 0%, #f8fafc 50%, #e0f2fe 100%);
+  --card-bg: rgba(255, 255, 255, 0.86);
+  --card-solid: #ffffff;
+  --card-border: rgba(8, 145, 178, 0.2);
+  --text-main: #0f172a;
+  --text-muted: #334155;
+  --accent: #0891b2;
+  --accent-2: #2563eb;
+  --accent-soft: rgba(8, 145, 178, 0.12);
+  --spotlight: rgba(34, 211, 238, 0.22);
+  --hero-surface: linear-gradient(125deg, #a5f3fc 0%, #e0f2fe 55%, #bfdbfe 100%);
+}
+
+.theme-sunset {
+  --bg-page: radial-gradient(circle at 20% 15%, #ffedd5 0%, #fff7ed 45%, #f3e8ff 100%);
+  --card-bg: rgba(255, 255, 255, 0.82);
+  --card-solid: #ffffff;
+  --card-border: rgba(234, 88, 12, 0.2);
+  --text-main: #1e1b4b;
+  --text-muted: #4c1d95;
+  --accent: #ea580c;
+  --accent-2: #9333ea;
+  --accent-soft: rgba(234, 88, 12, 0.12);
+  --spotlight: rgba(251, 146, 60, 0.24);
+  --hero-surface: linear-gradient(125deg, #fed7aa 0%, #ffedd5 48%, #e9d5ff 100%);
+}
+
+.theme-night {
+  --bg-page: radial-gradient(circle at 20% 15%, #1e1b4b 0%, #0f172a 55%, #2e1065 100%);
+  --card-bg: rgba(30, 27, 75, 0.72);
+  --card-solid: #1e1b4b;
+  --card-border: rgba(192, 132, 252, 0.24);
+  --text-main: #f8fafc;
+  --text-muted: #cbd5e1;
+  --accent: #c084fc;
+  --accent-2: #38bdf8;
+  --accent-soft: rgba(192, 132, 252, 0.16);
+  --spotlight: rgba(192, 132, 252, 0.22);
+  --hero-surface: linear-gradient(125deg, #312e81 0%, #1e1b4b 55%, #4c1d95 100%);
+}
+
+.aarogya-root {
+  min-height: 100vh;
+  background: var(--bg-page);
+  color: var(--text-main);
+  position: relative;
+  transition: background 0.6s ease, color 0.3s ease;
+}
+
+/* Top Scroll Telemetry Bar */
+.scroll-telemetry-track {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  z-index: 90;
+  background: transparent;
+}
+
+.scroll-telemetry-fill {
+  height: 100%;
+  width: var(--scroll-progress);
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transition: width 0.08s linear;
+}
+
+/* Cursor Spotlight Overlay */
+.cursor-spotlight {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(
+    520px circle at var(--mouse-x) var(--mouse-y),
+    var(--spotlight),
+    transparent 70%
+  );
+  transition: opacity 0.25s ease;
+}
+
+/* Living Bento Card with Cursor Glow */
+.bento-card {
+  position: relative;
+  background: var(--card-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--card-border);
+  border-radius: 24px;
+  padding: 1.5rem;
+  overflow: hidden;
+  box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.08);
+}
+
+.bento-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    360px circle at var(--mouse-x) var(--mouse-y),
+    var(--accent-soft),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+
+.bento-card:hover::before {
+  opacity: 1;
+}
+
+/* Pill Navigation & Buttons */
+.pill-nav {
+  position: sticky;
+  top: 12px;
+  z-index: 60;
+  max-width: 1240px;
+  margin: 12px auto 0;
+  padding: 0.65rem 1.25rem;
+  border-radius: 999px;
+  background: var(--card-bg);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.btn-pill-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #ffffff;
+  border: none;
+  border-radius: 999px;
+  padding: 0.72rem 1.4rem;
+  font-weight: 700;
+  font-size: 0.9rem;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-shadow: 0 8px 20px -6px var(--accent);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
+.btn-pill-primary:hover {
+  transform: translateY(-2px);
 }
 
-button,
-a {
-  -webkit-tap-highlight-color: transparent;
+.btn-pill-ghost {
+  background: var(--card-solid);
+  color: var(--text-main);
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  padding: 0.68rem 1.2rem;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  transition: transform 0.2s ease, background 0.2s ease;
 }
 
-::selection {
-  background: #8ce4e2;
-  color: #10354b;
+.btn-pill-ghost:hover {
+  transform: translateY(-1px);
 }
 
-/* Accessible focus indicators */
-
-:focus-visible {
-  outline: 3px solid #159fae;
-  outline-offset: 4px;
+.main-wrapper {
+  position: relative;
+  z-index: 2;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 1.75rem 1.25rem 4rem;
 }
 
-/* Smooth scrolling and reduced motion */
+/* Bento Grids */
+.bento-hero-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 0.9fr;
+  gap: 1.25rem;
+}
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+.bento-3-col {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.bento-2-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+@media (max-width: 960px) {
+  .bento-hero-grid,
+  .bento-3-col,
+  .bento-2-col {
+    grid-template-columns: 1fr;
   }
 }

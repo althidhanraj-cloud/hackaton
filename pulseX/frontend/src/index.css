@@ -26,9 +26,9 @@ body {
 /* Adaptive Circadian Themes */
 .theme-morning {
   --bg-page: radial-gradient(circle at 15% 15%, #e0f2fe 0%, #f0f9ff 42%, #ccfbf1 100%);
-  --card-bg: rgba(255, 255, 255, 0.82);
+  --card-bg: rgba(255, 255, 255, 0.84);
   --card-solid: #ffffff;
-  --card-border: rgba(14, 165, 233, 0.18);
+  --card-border: rgba(14, 165, 233, 0.2);
   --text-main: #0f172a;
   --text-muted: #475569;
   --accent: #0284c7;
@@ -40,7 +40,7 @@ body {
 
 .theme-afternoon {
   --bg-page: radial-gradient(circle at 80% 10%, #cffafe 0%, #f8fafc 50%, #e0f2fe 100%);
-  --card-bg: rgba(255, 255, 255, 0.86);
+  --card-bg: rgba(255, 255, 255, 0.88);
   --card-solid: #ffffff;
   --card-border: rgba(8, 145, 178, 0.2);
   --text-main: #0f172a;
@@ -54,9 +54,9 @@ body {
 
 .theme-sunset {
   --bg-page: radial-gradient(circle at 20% 15%, #ffedd5 0%, #fff7ed 45%, #f3e8ff 100%);
-  --card-bg: rgba(255, 255, 255, 0.82);
+  --card-bg: rgba(255, 255, 255, 0.84);
   --card-solid: #ffffff;
-  --card-border: rgba(234, 88, 12, 0.2);
+  --card-border: rgba(234, 88, 12, 0.22);
   --text-main: #1e1b4b;
   --text-muted: #4c1d95;
   --accent: #ea580c;
@@ -67,17 +67,17 @@ body {
 }
 
 .theme-night {
-  --bg-page: radial-gradient(circle at 20% 15%, #1e1b4b 0%, #0f172a 55%, #2e1065 100%);
-  --card-bg: rgba(30, 27, 75, 0.72);
-  --card-solid: #1e1b4b;
-  --card-border: rgba(192, 132, 252, 0.24);
-  --text-main: #f8fafc;
-  --text-muted: #cbd5e1;
-  --accent: #c084fc;
-  --accent-2: #38bdf8;
-  --accent-soft: rgba(192, 132, 252, 0.16);
-  --spotlight: rgba(192, 132, 252, 0.22);
-  --hero-surface: linear-gradient(125deg, #312e81 0%, #1e1b4b 55%, #4c1d95 100%);
+  --bg-page: radial-gradient(circle at 18% 14%, #132a3a 0%, #09131d 55%, #1e1538 100%);
+  --card-bg: rgba(15, 29, 44, 0.8);
+  --card-solid: #102030;
+  --card-border: rgba(56, 189, 248, 0.24);
+  --text-main: #f1f5f9;
+  --text-muted: #94a3b8;
+  --accent: #38bdf8;
+  --accent-2: #f59e0b;
+  --accent-soft: rgba(56, 189, 248, 0.14);
+  --spotlight: rgba(56, 189, 248, 0.22);
+  --hero-surface: linear-gradient(125deg, #16384f 0%, #0f2336 55%, #2a1d4d 100%);
 }
 
 .aarogya-root {
@@ -130,7 +130,7 @@ body {
   border-radius: 24px;
   padding: 1.5rem;
   overflow: hidden;
-  box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.1);
 }
 
 .bento-card::before {
@@ -163,7 +163,7 @@ body {
   background: var(--card-bg);
   backdrop-filter: blur(20px);
   border: 1px solid var(--card-border);
-  box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.14);
   display: flex;
   align-items: center;
   justify-content: space-between;

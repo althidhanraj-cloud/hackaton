@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -13,6 +13,8 @@ import {
   Footprints,
   Pill,
   Volume2,
+  Mic,
+  MicOff,
   HeartPulse,
   CheckCircle2,
   Circle,
@@ -44,16 +46,19 @@ const INITIAL_HABITS = [
 const VOICE_SAMPLES = {
   en: {
     greeting: 'Namaste! How is your energy, sleep, or chest comfort feeling today?',
+    locale: 'en-IN',
     sampleReply:
       'Educational guidance: Mild fatigue can come from dehydration or missed meals. If you feel chest pain, severe breathlessness, or dizziness, tap 108 SOS immediately.'
   },
   te: {
     greeting: 'నమస్కారం! ఈరోజు మీ శక్తి, నిద్ర లేదా శ్వాస ఎలా ఉన్నాయి?',
+    locale: 'te-IN',
     sampleReply:
       'సమాచారం కోసం మాత్రమే: నీరు తక్కువ తాగడం వల్ల నీరసం రావచ్చు. ఛాతీ నొప్పి, తీవ్రమైన శ్వాస ఆడకపోవడం లేదా తలతిరగడం ఉంటే వెంటనే 108 కు కాల్ చేయండి.'
   },
   hi: {
     greeting: 'नमस्ते! आज आपकी ऊर्जा, नींद या सांस लेने में कोई परेशानी तो नहीं है?',
+    locale: 'hi-IN',
     sampleReply:
       'केवल जानकारी के लिए: कम पानी पीने से थकान हो सकती है। सीने में दर्द, तेज़ सांस फूलना या चक्कर आने पर तुरंत 108 पर कॉल करें।'
   }
@@ -65,6 +70,8 @@ export default function CareVitalsPage({ reducedMotion, onOpenSOS }) {
   const [lang, setLang] = useState('en');
   const [question, setQuestion] = useState('');
   const [assistantReply, setAssistantReply] = useState(VOICE_SAMPLES.en.sampleReply);
+  const [listening, setListening] = useState(false);
+  const recognitionRef = useRef(null);
 
   const completedPoints = habits.reduce((sum, h) => (h.done ? sum + h.points : sum), 0);
   const readinessScore = Math.min(100, 66 + completedPoints);
@@ -80,20 +87,62 @@ export default function CareVitalsPage({ reducedMotion, onOpenSOS }) {
     setAssistantReply(VOICE_SAMPLES[nextLang].sampleReply);
   };
 
+  const buildReplyForText = (text) => {
+    const clean = text.trim();
+    if (!clean) return;
+    setAssistantReply(
+      `${VOICE_SAMPLES[lang].sampleReply} (Heard/Topic: "${clean}" — confirm personal symptoms with a qualified doctor.)`
+    );
+  };
+
   const handleAsk = (e) => {
     e.preventDefault();
     if (!question.trim()) return;
-    setAssistantReply(
-      `${VOICE_SAMPLES[lang].sampleReply} (Topic noted: "${question.trim()}" — always confirm personal symptoms with a qualified doctor.)`
-    );
+    buildReplyForText(question);
     setQuestion('');
+  };
+
+  const handleToggleMic = () => {
+    const SpeechRec =
+      typeof window !== 'undefined' &&
+      (window.SpeechRecognition || window.webkitSpeechRecognition);
+
+    if (!SpeechRec) {
+      setAssistantReply(
+        'Voice input is not supported in this browser. Type your question or try Chrome/Edge on mobile or desktop.'
+      );
+      return;
+    }
+
+    if (listening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setListening(false);
+      return;
+    }
+
+    const recognition = new SpeechRec();
+    recognition.lang = VOICE_SAMPLES[lang].locale;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => setListening(true);
+    recognition.onend = () => setListening(false);
+    recognition.onerror = () => setListening(false);
+    recognition.onresult = (event) => {
+      const spoken = event.results?.[0]?.[0]?.transcript || '';
+      setQuestion(spoken);
+      buildReplyForText(spoken);
+    };
+
+    recognitionRef.current = recognition;
+    recognition.start();
   };
 
   const handleSpeak = () => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(assistantReply);
-      utter.lang = lang === 'te' ? 'te-IN' : lang === 'hi' ? 'hi-IN' : 'en-IN';
+      utter.lang = VOICE_SAMPLES[lang].locale;
       window.speechSynthesis.speak(utter);
     }
   };
@@ -132,7 +181,7 @@ export default function CareVitalsPage({ reducedMotion, onOpenSOS }) {
 
         <MagneticTiltCard reducedMotion={reducedMotion}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
-            <h2 style={{ fontSize: '1.1rem', fontWeight: 800 }}>Today's Care Checklist</h2>
+            <h2 style={{ fontSize: '1.1rem', fontWeight: 800 }}>Today&apos;s Care Checklist</h2>
             <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent)' }}>
               {habits.filter((h) => h.done).length}/{habits.length} Done
             </span>
@@ -293,14 +342,15 @@ export default function CareVitalsPage({ reducedMotion, onOpenSOS }) {
               {assistantReply}
             </div>
 
-            <form onSubmit={handleAsk} style={{ display: 'flex', gap: '0.5rem', marginTop: '0.85rem' }}>
+            <form onSubmit={handleAsk} style={{ display: 'flex', gap: '0.45rem', marginTop: '0.85rem', flexWrap: 'wrap' }}>
               <input
                 type="text"
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
-                placeholder="Type a general wellness question..."
+                placeholder="Speak or type a wellness question..."
                 style={{
                   flex: 1,
+                  minWidth: 160,
                   padding: '0.6rem 0.9rem',
                   borderRadius: '999px',
                   border: '1px solid var(--card-border)',
@@ -309,6 +359,15 @@ export default function CareVitalsPage({ reducedMotion, onOpenSOS }) {
                   fontSize: '0.86rem'
                 }}
               />
+              <button
+                type="button"
+                onClick={handleToggleMic}
+                className={listening ? 'btn-pill-primary' : 'btn-pill-ghost'}
+                title={listening ? 'Stop Listening' : 'Speak into Microphone'}
+                style={{ padding: '0.6rem 0.85rem' }}
+              >
+                {listening ? <MicOff size={16} /> : <Mic size={16} />}
+              </button>
               <button type="submit" className="btn-pill-primary" style={{ padding: '0.6rem 1rem', fontSize: '0.82rem' }}>
                 Ask
               </button>

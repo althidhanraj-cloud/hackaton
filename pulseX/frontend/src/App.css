@@ -68,14 +68,13 @@ body {
   position: relative;
 }
 
-.navbar {
-  height: 80px;
-  padding: 0 8%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: #0d1728;
-  border-bottom: 1px solid #1c2b40;
+/* Living Heartbeat Animation */
+@keyframes heartbeat {
+  0%, 100% { transform: scale(1); }
+  14% { transform: scale(1.18); }
+  28% { transform: scale(1); }
+  42% { transform: scale(1.12); }
+  70% { transform: scale(1); }
 }
 
 .heartbeat-icon {

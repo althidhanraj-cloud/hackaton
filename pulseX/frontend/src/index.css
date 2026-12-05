@@ -67,17 +67,17 @@ body {
 }
 
 .theme-night {
-  --bg-page: radial-gradient(circle at 18% 14%, #132a3a 0%, #09131d 55%, #1e1538 100%);
-  --card-bg: rgba(15, 29, 44, 0.8);
-  --card-solid: #102030;
-  --card-border: rgba(56, 189, 248, 0.24);
-  --text-main: #f1f5f9;
-  --text-muted: #94a3b8;
+  --bg-page: radial-gradient(circle at 18% 12%, #1d2647 0%, #111629 52%, #1e183b 100%);
+  --card-bg: rgba(25, 32, 58, 0.72);
+  --card-solid: #1a223f;
+  --card-border: rgba(167, 139, 250, 0.22);
+  --text-main: #f3f6fc;
+  --text-muted: #a5b4cf;
   --accent: #38bdf8;
-  --accent-2: #f59e0b;
+  --accent-2: #a78bfa;
   --accent-soft: rgba(56, 189, 248, 0.14);
-  --spotlight: rgba(56, 189, 248, 0.22);
-  --hero-surface: linear-gradient(125deg, #16384f 0%, #0f2336 55%, #2a1d4d 100%);
+  --spotlight: rgba(167, 139, 250, 0.18);
+  --hero-surface: linear-gradient(130deg, #1e2d59 0%, #242454 52%, #352563 100%);
 }
 
 .aarogya-root {

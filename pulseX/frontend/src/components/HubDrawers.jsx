@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   X,
   Newspaper,
@@ -94,11 +94,17 @@ export default function HubDrawers({
 }
 
 /* ========================================================= */
-/* 1. LIVE MEDICAL & LOCAL ACCIDENT NEWS PANEL               */
+/* 1. LIVE MEDICAL & LOCAL ACCIDENT NEWS PANEL (AUTO-SYNC)   */
 /* ========================================================= */
 function NewsPanel({ user, onClose, onOpenSOS, onRefreshNotifCount }) {
   const [localAlerts, setLocalAlerts] = useState(() => getLocalNews());
-  const [liveFeed, setLiveFeed] = useState({ loading: true, live: false, items: [] });
+  const [liveFeed, setLiveFeed] = useState({
+    loading: true,
+    live: false,
+    sourceLabel: 'Syncing...',
+    updatedAt: '',
+    items: []
+  });
   const [showPostForm, setShowPostForm] = useState(false);
 
   const [postType, setPostType] = useState('Accident / Urgent Help');
@@ -107,20 +113,31 @@ function NewsPanel({ user, onClose, onOpenSOS, onRefreshNotifCount }) {
   const [postNeed, setPostNeed] = useState('');
   const [postError, setPostError] = useState('');
 
-  const loadLiveNews = async () => {
+  const loadLiveNews = useCallback(async (forceRefresh = false) => {
     setLiveFeed((prev) => ({ ...prev, loading: true }));
-    const res = await fetchLiveMedicalNews();
-    setLiveFeed({ loading: false, live: res.live, items: res.items });
-  };
+    const res = await fetchLiveMedicalNews(forceRefresh);
+    setLiveFeed({
+      loading: false,
+      live: Boolean(res.live),
+      sourceLabel: res.sourceLabel || (res.live ? 'Live Feed' : 'Offline Backup'),
+      updatedAt: res.updatedAt || '',
+      items: Array.isArray(res.items) ? res.items : []
+    });
+  }, []);
 
   useEffect(() => {
-    loadLiveNews();
-  }, []);
+    loadLiveNews(false);
+    // Automatically refresh from secure backend every 10 minutes while News is open
+    const timer = setInterval(() => {
+      loadLiveNews(true);
+    }, 10 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, [loadLiveNews]);
 
   const handlePublishAlert = (e) => {
     e.preventDefault();
     setPostError('');
-    // Verify before uploading that post is website-related (medical, health, or accident)
+    // Verify before uploading that the alert is medical, health, or accident related
     const combined = `${postType} ${postTitle} ${postNeed}`;
     if (!isWebsiteRelatedNews(combined, postNeed)) {
       setPostError(
@@ -173,7 +190,7 @@ function NewsPanel({ user, onClose, onOpenSOS, onRefreshNotifCount }) {
           <div>
             <h3 style={{ fontSize: '1.05rem' }}>Live Medical & Nearby Accident News</h3>
             <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-              Filtered strictly to medical, health & accident alerts
+              Auto-updates every 10 mins · Strictly medical & emergency filtered
             </div>
           </div>
         </div>
@@ -186,8 +203,12 @@ function NewsPanel({ user, onClose, onOpenSOS, onRefreshNotifCount }) {
         <button className="btn-pill-primary" onClick={() => setShowPostForm((p) => !p)}>
           <PlusCircle size={15} /> Report Nearby Accident / Medical Alert
         </button>
-        <button className="btn-pill-ghost" onClick={loadLiveNews}>
-          <RefreshCw size={14} /> Refresh Live Feed
+        <button
+          className="btn-pill-ghost"
+          disabled={liveFeed.loading}
+          onClick={() => loadLiveNews(true)}
+        >
+          <RefreshCw size={14} /> {liveFeed.loading ? 'Refreshing...' : 'Refresh Live Feed'}
         </button>
       </div>
 
@@ -320,12 +341,31 @@ function NewsPanel({ user, onClose, onOpenSOS, onRefreshNotifCount }) {
         ))}
 
         {/* LIVE FILTERED INDIAN MEDICAL NEWS */}
-        <h4 style={{ fontSize: '0.88rem', textTransform: 'uppercase', letterSpacing: '0.04em', marginTop: '0.4rem' }}>
-          Live Indian Health & Accident Headlines{' '}
-          <span style={{ fontSize: '0.75rem', color: 'var(--accent)' }}>
-            ({liveFeed.loading ? 'Syncing...' : liveFeed.live ? 'LIVE RSS Filtered' : 'Offline Backup'})
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '0.4rem',
+            marginTop: '0.4rem'
+          }}
+        >
+          <h4 style={{ fontSize: '0.88rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            Live Indian Health & Accident Headlines
+          </h4>
+          <span
+            style={{
+              fontSize: '0.73rem',
+              fontWeight: 700,
+              color: liveFeed.live ? '#10b981' : 'var(--accent)'
+            }}
+          >
+            {liveFeed.loading
+              ? 'Syncing...'
+              : `${liveFeed.sourceLabel}${liveFeed.updatedAt ? ` · ${liveFeed.updatedAt}` : ''}`}
           </span>
-        </h4>
+        </div>
 
         {liveFeed.items.map((news) => (
           <div

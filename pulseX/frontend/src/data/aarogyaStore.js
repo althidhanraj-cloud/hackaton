@@ -3,9 +3,14 @@ export const STORE_KEYS = {
   SESSION: 'aarogya_react_session_v1',
   LANG: 'aarogya_react_lang_v1',
   NEWS: 'aarogya_local_news_v1',
+  NEWS_CACHE: 'aarogya_news_cache_v1',
   NOTIFS: 'aarogya_notifications_v1',
   INJURIES: 'aarogya_injury_cases_v1'
 };
+
+// Safe to be public — points only to your own backend server (never holds any API key)
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://127.0.0.1:5000';
+const NEWS_CACHE_MINUTES = 10;
 
 export const MEDICAL_DEPARTMENTS = [
   'General Medicine',
@@ -176,7 +181,7 @@ export function findCitizenByHealthId(healthId) {
 }
 
 /* ========================================================= */
-/* LOCAL MEDICAL / ACCIDENT NEWS + LIVE RSS FILTER           */
+/* LOCAL MEDICAL / ACCIDENT NEWS + SECURE BACKEND API        */
 /* ========================================================= */
 const WEBSITE_NEWS_KEYWORDS = [
   'health', 'medical', 'hospital', 'doctor', 'clinic', 'phc', 'ambulance', '108',
@@ -246,18 +251,73 @@ export function respondToLocalNews(newsId) {
   return next;
 }
 
-// Fetch live Indian health/medical/accident news & strictly filter to AAROGYA-related items
-export async function fetchLiveMedicalNews() {
+async function fetchWithTimeout(url, timeoutMs = 5000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// 3-Tier Live Medical News: Private Flask Backend -> Live Filtered RSS -> Offline Backup
+export async function fetchLiveMedicalNews(forceRefresh = false) {
+  if (!forceRefresh) {
+    try {
+      const cached = JSON.parse(localStorage.getItem(STORE_KEYS.NEWS_CACHE) || 'null');
+      if (
+        cached &&
+        Date.now() - cached.savedAt < NEWS_CACHE_MINUTES * 60 * 1000 &&
+        Array.isArray(cached.items) &&
+        cached.items.length > 0
+      ) {
+        return cached;
+      }
+    } catch {
+      // ignore corrupted cache
+    }
+  }
+
+  const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  // TIER 1: Private Flask Backend (keeps your NewsData.io API key 100% hidden on the server)
+  try {
+    const backendEndpoint = `${BACKEND_URL}/api/news${forceRefresh ? '?refresh=1' : ''}`;
+    const res = await fetchWithTimeout(backendEndpoint, 5000);
+    if (res.ok) {
+      const data = await res.json();
+      if (data.live && Array.isArray(data.items) && data.items.length > 0) {
+        const payload = {
+          live: true,
+          sourceLabel: data.sourceLabel || 'Secure Backend API',
+          updatedAt: data.updatedAt || nowTime,
+          savedAt: Date.now(),
+          items: data.items
+        };
+        try {
+          localStorage.setItem(STORE_KEYS.NEWS_CACHE, JSON.stringify(payload));
+        } catch {
+          // ignore storage quota errors
+        }
+        return payload;
+      }
+    }
+  } catch {
+    // Backend offline or timed out — smoothly fall back to Live RSS below
+  }
+
+  // TIER 2: Live Filtered Indian Medical & Accident RSS Fallback
+  const collected = [];
   const feeds = [
     'https://health.economictimes.indiatimes.com/rss/topstories',
     'https://news.google.com/rss/search?q=India+medical+health+hospital+OR+road+accident+ambulance&hl=en-IN&gl=IN&ceid=IN:en'
   ];
 
-  const collected = [];
   for (const rssUrl of feeds) {
     try {
       const url = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`;
-      const res = await fetch(url);
+      const res = await fetchWithTimeout(url, 6000);
       if (!res.ok) continue;
       const data = await res.json();
       if (data.status === 'ok' && Array.isArray(data.items)) {
@@ -281,11 +341,10 @@ export async function fetchLiveMedicalNews() {
         });
       }
     } catch {
-      // Offline or proxy timeout — safely continue to next feed / fallback
+      // continue to next feed
     }
   }
 
-  // Deduplicate and sort newest first
   const seen = new Set();
   const uniqueSorted = collected
     .filter((item) => {
@@ -294,19 +353,36 @@ export async function fetchLiveMedicalNews() {
       return true;
     })
     .sort((a, b) => new Date(b.pubDate || 0) - new Date(a.pubDate || 0))
-    .slice(0, 8);
+    .slice(0, 10);
 
   if (uniqueSorted.length > 0) {
-    return { live: true, items: uniqueSorted };
+    const payload = {
+      live: true,
+      sourceLabel: 'Live RSS Filtered',
+      updatedAt: nowTime,
+      savedAt: Date.now(),
+      items: uniqueSorted
+    };
+    try {
+      localStorage.setItem(STORE_KEYS.NEWS_CACHE, JSON.stringify(payload));
+    } catch {
+      // ignore storage quota errors
+    }
+    return payload;
   }
 
+  // TIER 3: Offline Safety Backup
   return {
     live: false,
+    sourceLabel: 'Offline Backup',
+    updatedAt: nowTime,
+    savedAt: Date.now(),
     items: [
       {
         id: 'fb-1',
         title: 'Seasonal Viral Fever & Dengue Prevention Advisory Across Indian Districts',
-        description: 'Health officers urge citizens to avoid stagnant water and seek early PHC testing for persistent high fever.',
+        description:
+          'Health officers urge citizens to avoid stagnant water and seek early PHC testing for persistent high fever.',
         link: '',
         source: 'AAROGYA Offline Health Bulletin',
         pubDate: 'Offline Backup',
@@ -315,7 +391,8 @@ export async function fetchLiveMedicalNews() {
       {
         id: 'fb-2',
         title: 'Golden-Hour Highway Accident Response: 108 Ambulance & Bystander First-Aid Tips',
-        description: 'Early bleeding control and keeping airway clear before 108 arrives significantly improves survival.',
+        description:
+          'Early bleeding control and keeping airway clear before 108 arrives significantly improves survival.',
         link: '',
         source: 'AAROGYA Offline Safety Feed',
         pubDate: 'Offline Backup',

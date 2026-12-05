@@ -3,6 +3,7 @@ import { MotionConfig } from 'framer-motion';
 import './index.css';
 import TopNav from './components/TopNav';
 import HomePage from './pages/HomePage';
+import CareVitalsPage from './pages/CareVitalsPage';
 
 function detectCircadianTheme() {
   const hour = new Date().getHours();
@@ -76,7 +77,14 @@ export default function App() {
           />
         )}
 
-        {activeTab !== 'home' && (
+        {activeTab === 'care' && (
+          <CareVitalsPage
+            reducedMotion={reducedMotion}
+            onOpenSOS={() => setSosModalOpen(true)}
+          />
+        )}
+
+        {activeTab !== 'home' && activeTab !== 'care' && (
           <div className="main-wrapper">
             <div className="bento-card" style={{ textAlign: 'center', padding: '3rem 1.5rem' }}>
               <span
@@ -92,16 +100,14 @@ export default function App() {
                 Next Module Ready
               </span>
               <h2 style={{ marginTop: '0.9rem', fontSize: '1.6rem' }}>
-                {activeTab === 'care' && 'Patient & Elderly 24/7 Care + Health Trend Charts'}
-                {activeTab === 'ai-suite' && 'Multilingual AI Suite, Food/Injury Helper & Village Map'}
-                {activeTab === 'clinical' && 'Offline ASHA Sync + Doctor Approval & Student Portal'}
+                {activeTab === 'ai-suite' && 'AI & Village Tools (Reports, Injury, Diet & PHC Map)'}
+                {activeTab === 'clinical' && 'Doctor Approval, Supervised Students & Offline ASHA Sync'}
               </h2>
               <p style={{ color: 'var(--text-muted)', maxWidth: 540, margin: '0.75rem auto 1.5rem', lineHeight: 1.6 }}>
-                Your Bento Overview with cursor motion, scroll reveal, and circadian themes is set up.
-                Say <strong>&ldquo;build Care & Vitals next&rdquo;</strong> and I will give you the next full module.
+                Care & Vitals is ready next! Tell me once you have this screen running and we will build this screen next.
               </p>
-              <button className="btn-pill-primary" onClick={() => setActiveTab('home')}>
-                Back to Overview
+              <button className="btn-pill-primary" onClick={() => setActiveTab('care')}>
+                Go to Care & Vitals
               </button>
             </div>
           </div>

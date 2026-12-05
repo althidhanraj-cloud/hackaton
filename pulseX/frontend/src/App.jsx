@@ -1,61 +1,35 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { MotionConfig } from 'framer-motion';
-import { Bot, Dumbbell, Languages, ChevronDown, LogOut, ShieldCheck } from 'lucide-react';
+import {
+  Bot,
+  Dumbbell,
+  Languages,
+  ChevronDown,
+  LogOut,
+  ShieldCheck,
+  Newspaper,
+  Bell,
+  UserCircle
+} from 'lucide-react';
 import './index.css';
 import TopNav from './components/TopNav';
 import RoleGate from './components/RoleGate';
 import AuthOnboardingFlow from './components/AuthOnboardingFlow';
 import RoleAiAssistant from './components/RoleAiAssistant';
 import IndianLanguagePicker from './components/IndianLanguagePicker';
+import HubDrawers from './components/HubDrawers';
 import { getLanguageByCode } from './data/indianLanguages';
+import {
+  STORE_KEYS,
+  getSavedUsers,
+  getNotificationsForUser,
+  pushNotification
+} from './data/aarogyaStore';
 import HomePage from './pages/HomePage';
 import CareVitalsPage from './pages/CareVitalsPage';
 import AiVillagePage from './pages/AiVillagePage';
 import StudentWorldPage from './pages/StudentWorldPage';
 import DoctorWorldPage from './pages/DoctorWorldPage';
-
-const SESSION_KEY = 'aarogya_react_session_v1';
-const USERS_KEY = 'aarogya_react_users_v1';
-const LANG_KEY = 'aarogya_react_lang_v1';
-
-const APP_TEXT = {
-  en: {
-    exercisesDiet: 'Age Exercises & Diet',
-    citizenAi: 'Citizen AI',
-    studentAi: 'Study & Doubt AI',
-    doctorAi: 'Clinical Co-Pilot AI',
-    askCitizenAi: 'Ask Citizen AI',
-    logout: 'Log Out',
-    sosTitle: 'Elderly SOS & 108 Ambulance Alert',
-    sosDesc: 'Triggers urgent family & PHC alert workflow and provides direct 108 emergency dial access.',
-    call108: 'Call 108 Emergency',
-    close: 'Close'
-  },
-  te: {
-    exercisesDiet: 'వయసు ఆధారిత వ్యాయామం & ఆహారం',
-    citizenAi: 'సిటిజన్ AI',
-    studentAi: 'స్టడీ & డౌట్ AI',
-    doctorAi: 'డాక్టర్ కో-పైలట్ AI',
-    askCitizenAi: 'సిటిజన్ AI ని అడగండి',
-    logout: 'లాగ్ అవుట్',
-    sosTitle: 'అత్యవసర SOS & 108 అంబులెన్స్ అలర్ట్',
-    sosDesc: 'కుటుంబ సభ్యులు & PHC కు తక్షణ హెచ్చరిక పంపుతుంది మరియు 108 అత్యవసర కాల్ అందిస్తుంది.',
-    call108: '108 అత్యవసర కాల్ చేయండి',
-    close: 'మూసివేయి'
-  },
-  hi: {
-    exercisesDiet: 'उम्र आधारित व्यायाम व आहार',
-    citizenAi: 'सिटीज़न AI',
-    studentAi: 'स्टडी और डाउट AI',
-    doctorAi: 'डॉक्टर को-पायलट AI',
-    askCitizenAi: 'सिटीज़न AI से पूछें',
-    logout: 'लॉग आउट',
-    sosTitle: 'आपातकालीन SOS और 108 एम्बुलेंस अलर्ट',
-    sosDesc: 'परिवार और PHC को तुरंत अलर्ट भेजता है और सीधे 108 पर कॉल करने की सुविधा देता है।',
-    call108: '108 आपातकालीन कॉल करें',
-    close: 'बंद करें'
-  }
-};
 
 const INITIAL_CASES = [
   {
@@ -82,10 +56,9 @@ const INITIAL_CASES = [
 
 function loadSavedSessionUser() {
   try {
-    const email = localStorage.getItem(SESSION_KEY);
+    const email = localStorage.getItem(STORE_KEYS.SESSION);
     if (!email) return null;
-    const users = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-    return users.find((u) => u.email === email) || null;
+    return getSavedUsers().find((u) => u.email === email) || null;
   } catch {
     return null;
   }
@@ -95,7 +68,7 @@ export default function App() {
   const [theme, setTheme] = useState('morning');
   const [language, setLanguage] = useState(() => {
     const savedUser = loadSavedSessionUser();
-    return localStorage.getItem(LANG_KEY) || savedUser?.profile?.language || 'en';
+    return localStorage.getItem(STORE_KEYS.LANG) || savedUser?.profile?.language || 'en';
   });
   const [showLangPicker, setShowLangPicker] = useState(false);
   const [currentUser, setCurrentUser] = useState(() => loadSavedSessionUser());
@@ -109,18 +82,32 @@ export default function App() {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [sosModalOpen, setSosModalOpen] = useState(false);
   const [assistantMode, setAssistantMode] = useState(null);
+  const [hubPanel, setHubPanel] = useState(null); // null | 'news' | 'notifications' | 'profile'
+  const [unreadCount, setUnreadCount] = useState(0);
   const [cases, setCases] = useState(INITIAL_CASES);
 
-  const t = APP_TEXT[language] || APP_TEXT.en;
   const activeLangObj = getLanguageByCode(language);
+
+  const refreshNotifCount = useCallback(() => {
+    if (!currentUser) {
+      setUnreadCount(0);
+      return;
+    }
+    const mine = getNotificationsForUser(currentUser);
+    setUnreadCount(mine.filter((n) => !n.read).length);
+  }, [currentUser]);
 
   useEffect(() => {
     document.title = 'AAROGYA AI — Heal. Learn. Care.';
   }, []);
 
   useEffect(() => {
-    localStorage.setItem(LANG_KEY, language);
+    localStorage.setItem(STORE_KEYS.LANG, language);
   }, [language]);
+
+  useEffect(() => {
+    refreshNotifCount();
+  }, [refreshNotifCount]);
 
   useEffect(() => {
     let activeCard = null;
@@ -184,10 +171,11 @@ export default function App() {
   }, [reducedMotion]);
 
   const handleCompleteAuth = (user, openExercisesImmediately) => {
-    localStorage.setItem(SESSION_KEY, user.email);
+    localStorage.setItem(STORE_KEYS.SESSION, user.email);
     setCurrentUser(user);
     setRole(user.role);
     setShowLangPicker(false);
+    setHubPanel(null);
     if (user.profile?.language) {
       setLanguage(user.profile.language);
     }
@@ -201,9 +189,10 @@ export default function App() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(STORE_KEYS.SESSION);
     setCurrentUser(null);
     setAssistantMode(null);
+    setHubPanel(null);
     setShowLangPicker(false);
     setActiveTab('home');
   };
@@ -217,6 +206,12 @@ export default function App() {
 
   const handleAddStudentCase = (newCase) => {
     setCases((prev) => [newCase, ...prev]);
+    pushNotification({
+      targetRole: 'doctor',
+      title: `🎓 New Student Case Submitted (${newCase.id})`,
+      message: `${newCase.patientAlias} — ready for clinical review.`
+    });
+    refreshNotifCount();
   };
 
   const handleApproveCase = (caseId) => {
@@ -232,6 +227,12 @@ export default function App() {
           : c
       )
     );
+    pushNotification({
+      targetRole: 'student',
+      title: `✅ Case ${caseId} Approved`,
+      message: 'Supervising doctor approved your educational case note.'
+    });
+    refreshNotifCount();
   };
 
   const isAuthenticatedAndReady = Boolean(currentUser && currentUser.onboarded);
@@ -248,7 +249,6 @@ export default function App() {
           </>
         )}
 
-        {/* STAGES 1–3: PUBLIC LANDING -> SIGN UP / LOG IN -> ROLE ONBOARDING */}
         {!isAuthenticatedAndReady ? (
           <AuthOnboardingFlow
             theme={theme}
@@ -259,7 +259,6 @@ export default function App() {
             onCompleteAuth={handleCompleteAuth}
           />
         ) : (
-          /* STAGE 4: DEDICATED ROLE WORLDS + 22-LANGUAGE PICKER + ROLE AI */
           <>
             <TopNav
               activeTab={activeTab}
@@ -271,72 +270,103 @@ export default function App() {
               onOpenSOS={() => setSosModalOpen(true)}
             />
 
-            {/* LOGGED-IN PROFILE, 22-LANGUAGE CHANGER & BUILT-IN TOOL BAR */}
+            {/* CLEARLY VISIBLE SESSION BAR: PROFILE + NEWS + NOTIFICATIONS + 22 LANGUAGES + AI */}
             <div style={{ padding: '0 1.25rem' }}>
               <div className="aarogya-session-bar">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
                   <span className="aarogya-pill">
                     <ShieldCheck size={14} /> {currentUser.name} · {role.toUpperCase()}
                   </span>
-                  {role === 'citizen' && currentUser.profile?.bmi && (
-                    <span style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-                      Age {currentUser.profile.age} · BMI <strong>{currentUser.profile.bmi}</strong> (
-                      {currentUser.profile.bmiLabel})
+                  {role === 'citizen' && (
+                    <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                      ID: <strong>{currentUser.healthId}</strong> · BMI{' '}
+                      <strong>{currentUser.profile?.bmi || '--'}</strong> · Dept:{' '}
+                      <strong>{currentUser.profile?.assignedDepartment || 'General Medicine'}</strong>
                     </span>
                   )}
-                  {role === 'student' && currentUser.profile?.college && (
-                    <span style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-                      {currentUser.profile.college} · {currentUser.profile.courseYear} · Demo Verified
-                    </span>
-                  )}
-                  {role === 'doctor' && currentUser.profile?.hospital && (
-                    <span style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-                      {currentUser.profile.hospital} · {currentUser.profile.regId} · Demo Verified
+                  {(role === 'student' || role === 'doctor') && (
+                    <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                      Dept: <strong>{currentUser.profile?.specialty || 'General Medicine'}</strong> · Demo Verified
                     </span>
                   )}
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  {/* 22-LANGUAGE CHANGER BUTTON */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                  {/* PROFILE HUB BUTTON */}
+                  <button
+                    type="button"
+                    className="btn-pill-ghost"
+                    onClick={() => setHubPanel('profile')}
+                  >
+                    <UserCircle size={16} color="var(--accent)" /> Profile & Cases
+                  </button>
+
+                  {/* LIVE MEDICAL & ACCIDENT NEWS BUTTON */}
+                  <button
+                    type="button"
+                    className="btn-pill-ghost"
+                    onClick={() => setHubPanel('news')}
+                  >
+                    <Newspaper size={15} color="var(--accent)" /> News
+                  </button>
+
+                  {/* PERSONAL NOTIFICATIONS BUTTON WITH UNREAD BADGE */}
+                  <button
+                    type="button"
+                    className="btn-pill-ghost"
+                    onClick={() => setHubPanel('notifications')}
+                    style={{ position: 'relative' }}
+                  >
+                    <Bell size={15} color="var(--accent)" /> Notifications
+                    {unreadCount > 0 && (
+                      <span
+                        style={{
+                          background: '#ef4444',
+                          color: '#ffffff',
+                          borderRadius: '999px',
+                          padding: '0.08rem 0.45rem',
+                          fontSize: '0.7rem',
+                          fontWeight: 800
+                        }}
+                      >
+                        {unreadCount}
+                      </span>
+                    )}
+                  </button>
+
+                  {/* 22-LANGUAGE SWITCHER */}
                   <button
                     type="button"
                     className="btn-pill-ghost"
                     onClick={() => setShowLangPicker((prev) => !prev)}
                   >
                     <Languages size={15} color="var(--accent)" />
-                    {activeLangObj.name} · {activeLangObj.native}
-                    <ChevronDown size={14} />
+                    {activeLangObj.native}
+                    <ChevronDown size={13} />
                   </button>
 
                   {role === 'citizen' && (
-                    <button
-                      className="btn-pill-ghost"
-                      onClick={() => setAssistantMode('wellness')}
-                    >
-                      <Dumbbell size={15} /> {t.exercisesDiet}
+                    <button className="btn-pill-ghost" onClick={() => setAssistantMode('wellness')}>
+                      <Dumbbell size={15} /> Exercises & Diet
                     </button>
                   )}
 
-                  <button
-                    className="btn-pill-primary"
-                    onClick={() => setAssistantMode('ai')}
-                  >
+                  <button className="btn-pill-primary" onClick={() => setAssistantMode('ai')}>
                     <Bot size={15} />{' '}
                     {role === 'citizen'
-                      ? t.citizenAi
+                      ? 'Citizen AI'
                       : role === 'student'
-                      ? t.studentAi
-                      : t.doctorAi}
+                      ? 'Study AI'
+                      : 'Co-Pilot AI'}
                   </button>
 
                   <button className="btn-pill-ghost" onClick={handleLogout}>
-                    <LogOut size={15} /> {t.logout}
+                    <LogOut size={15} /> Log Out
                   </button>
                 </div>
               </div>
             </div>
 
-            {/* EXPANDABLE 22-LANGUAGE PICKER PANEL */}
             {showLangPicker && (
               <div className="aarogya-lang-panel">
                 <IndianLanguagePicker
@@ -352,54 +382,30 @@ export default function App() {
             <RoleGate role={role} setRole={handleRoleChange} />
 
             {activeTab === 'home' && role === 'citizen' && (
-              <HomePage
-                setActiveTab={setActiveTab}
-                theme={theme}
-                reducedMotion={reducedMotion}
-              />
+              <HomePage setActiveTab={setActiveTab} theme={theme} reducedMotion={reducedMotion} />
             )}
-
             {activeTab === 'care' && (
-              <CareVitalsPage
-                reducedMotion={reducedMotion}
-                onOpenSOS={() => setSosModalOpen(true)}
-              />
+              <CareVitalsPage reducedMotion={reducedMotion} onOpenSOS={() => setSosModalOpen(true)} />
             )}
-
             {activeTab === 'ai-suite' && (
-              <AiVillagePage
-                reducedMotion={reducedMotion}
-                onOpenSOS={() => setSosModalOpen(true)}
-              />
+              <AiVillagePage reducedMotion={reducedMotion} onOpenSOS={() => setSosModalOpen(true)} />
             )}
-
             {(activeTab === 'student-world' || (activeTab === 'home' && role === 'student')) && (
-              <StudentWorldPage
-                reducedMotion={reducedMotion}
-                onSubmitCaseForDoctor={handleAddStudentCase}
-              />
+              <StudentWorldPage reducedMotion={reducedMotion} onSubmitCaseForDoctor={handleAddStudentCase} />
             )}
-
             {(activeTab === 'doctor-world' ||
               activeTab === 'clinical' ||
               (activeTab === 'home' && role === 'doctor')) && (
-              <DoctorWorldPage
-                reducedMotion={reducedMotion}
-                cases={cases}
-                onApproveCase={handleApproveCase}
-              />
+              <DoctorWorldPage reducedMotion={reducedMotion} cases={cases} onApproveCase={handleApproveCase} />
             )}
 
-            <button
-              className="btn-pill-primary aarogya-fab"
-              onClick={() => setAssistantMode('ai')}
-            >
+            <button className="btn-pill-primary aarogya-fab" onClick={() => setAssistantMode('ai')}>
               <Bot size={18} />
               {role === 'citizen'
-                ? t.askCitizenAi
+                ? 'Ask Citizen AI'
                 : role === 'student'
-                ? t.studentAi
-                : t.doctorAi}
+                ? 'Study & Doubt AI'
+                : 'Clinical Co-Pilot'}
             </button>
 
             {assistantMode && (
@@ -414,6 +420,17 @@ export default function App() {
                 onOpenSOS={() => setSosModalOpen(true)}
               />
             )}
+
+            <HubDrawers
+              activePanel={hubPanel}
+              onClose={() => setHubPanel(null)}
+              user={currentUser}
+              role={role}
+              cases={cases}
+              onUserUpdated={(updated) => setCurrentUser(updated)}
+              onRefreshNotifCount={refreshNotifCount}
+              onOpenSOS={() => setSosModalOpen(true)}
+            />
           </>
         )}
 
@@ -432,9 +449,11 @@ export default function App() {
             }}
           >
             <div className="bento-card" style={{ maxWidth: 430, width: '100%', borderColor: '#ef4444' }}>
-              <h3 style={{ color: '#ef4444', fontSize: '1.2rem' }}>{t.sosTitle}</h3>
+              <h3 style={{ color: '#ef4444', fontSize: '1.2rem' }}>
+                Elderly SOS & 108 Ambulance Alert
+              </h3>
               <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.55, margin: '0.65rem 0 1.25rem' }}>
-                {t.sosDesc}
+                Triggers urgent family & PHC alert workflow and provides direct 108 emergency dial access.
                 {currentUser?.profile?.sosPhone && (
                   <>
                     <br />
@@ -456,10 +475,10 @@ export default function App() {
                     fontWeight: 700
                   }}
                 >
-                  {t.call108}
+                  Call 108 Emergency
                 </a>
                 <button className="btn-pill-ghost" onClick={() => setSosModalOpen(false)}>
-                  {t.close}
+                  Close
                 </button>
               </div>
             </div>

@@ -68,15 +68,15 @@ body {
 
 .theme-night {
   --bg-page: radial-gradient(circle at 18% 12%, #1d2647 0%, #111629 52%, #1e183b 100%);
-  --card-bg: rgba(25, 32, 58, 0.72);
-  --card-solid: #1a223f;
-  --card-border: rgba(167, 139, 250, 0.22);
+  --card-bg: rgba(147, 161, 211, 0.72);
+  --card-solid: #6d7aa7;
+  --card-border: rgba(96, 84, 132, 0.22);
   --text-main: #f3f6fc;
   --text-muted: #a5b4cf;
   --accent: #38bdf8;
   --accent-2: #a78bfa;
-  --accent-soft: rgba(56, 189, 248, 0.14);
-  --spotlight: rgba(167, 139, 250, 0.18);
+  --accent-soft: rgba(102, 176, 208, 0.14);
+  --spotlight: rgba(114, 97, 164, 0.18);
   --hero-surface: linear-gradient(130deg, #1e2d59 0%, #242454 52%, #352563 100%);
 }
 

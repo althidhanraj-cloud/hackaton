@@ -10,7 +10,6 @@ import {
   Siren,
   LayoutGrid,
   Activity,
-  Stethoscope,
   Home
 } from 'lucide-react';
 
@@ -33,8 +32,7 @@ export default function TopNav({
   const tabs = [
     { id: 'home', label: 'Overview', icon: Home },
     { id: 'care', label: 'Care & Vitals', icon: Activity },
-    { id: 'ai-suite', label: 'AI & Village', icon: LayoutGrid },
-    { id: 'clinical', label: 'Doctor & Sync', icon: Stethoscope }
+    { id: 'ai-suite', label: 'AI & Village', icon: LayoutGrid }
   ];
 
   return (

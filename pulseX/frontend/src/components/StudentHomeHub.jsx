@@ -26,19 +26,54 @@ import {
 import FeedbackSupportModule from '../modules/citizen/FeedbackSupportModule';
 
 const STUDENT_CORE = [
-  { id: 'cases', title: 'Injury Cases', icon: ClipboardList },
-  { id: 'inspector', title: 'ID Inspector', icon: Search },
-  { id: 'doubt-ai', title: 'Study AI', icon: Bot },
-  { id: 'logbook', title: 'Case Logbook', icon: Award },
-  { id: 'triage-drill', title: 'Triage Drill', icon: AlertTriangle }
+  { id: 'cases', title: 'Injury Cases', desc: 'Analyze real citizen minor injuries & submit notes.', icon: ClipboardList },
+  { id: 'inspector', title: 'ID Inspector', desc: 'Read-only Citizen Health ID record viewer.', icon: Search },
+  { id: 'doubt-ai', title: 'Study AI', desc: 'Clinical reasoning, viva questions & explanations.', icon: Bot },
+  { id: 'logbook', title: 'Case Logbook', desc: 'Track doctor approvals & clinical feedback.', icon: Award },
+  { id: 'triage-drill', title: 'Triage Drill', desc: 'Practice Red / Yellow / Green rural triage.', icon: AlertTriangle }
 ];
 
 const STUDENT_EXTRA = [
-  { id: 'phrases', title: 'Phrase Helper', icon: Languages },
-  { id: 'lab-guide', title: 'Lab Guide', icon: BookOpen },
-  { id: 'desk', title: 'Student Desk', icon: GraduationCap },
-  { id: 'news-feedback', title: 'News & Feedback', icon: Newspaper }
+  { id: 'phrases', title: 'Phrase Helper', desc: 'Local village symptom phrases & translations.', icon: Languages },
+  { id: 'lab-guide', title: 'Lab Guide', desc: 'Normal lab ranges & rural caution flags.', icon: BookOpen },
+  { id: 'desk', title: 'Student Desk', desc: 'Answer citizen health awareness questions.', icon: GraduationCap },
+  { id: 'news-feedback', title: 'News & Feedback', desc: 'Live medical alerts & app support.', icon: Newspaper }
 ];
+
+const gridStyle = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+  gap: '1.15rem'
+};
+
+const cardStyle = {
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'flex-start',
+  justifyContent: 'flex-start',
+  textAlign: 'left',
+  gap: '0.55rem',
+  padding: '1.25rem',
+  borderRadius: '22px',
+  background: 'var(--card-bg)',
+  border: '1px solid var(--card-border)',
+  color: 'var(--text-main)',
+  fontFamily: 'inherit',
+  cursor: 'pointer',
+  backdropFilter: 'blur(16px)',
+  boxShadow: '0 10px 24px -10px rgba(15, 23, 42, 0.14)'
+};
+
+const badgeStyle = {
+  width: '44px',
+  height: '44px',
+  borderRadius: '14px',
+  display: 'grid',
+  placeItems: 'center',
+  background: 'var(--accent-soft)',
+  color: 'var(--accent)',
+  flexShrink: 0
+};
 
 export default function StudentHomeHub({
   user,
@@ -52,34 +87,37 @@ export default function StudentHomeHub({
   const languageObj = getLanguageByCode(language);
   const myDept = user?.profile?.specialty || 'General Medicine';
 
-  const renderIconTile = (tile) => {
+  const renderCard = (tile) => {
     const Icon = tile.icon;
     return (
       <button
         key={tile.id}
         type="button"
-        className="icon-tile"
+        style={cardStyle}
         onClick={() => {
           setActiveModule(tile.id);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
       >
-        <span className="icon-tile-badge">
-          <Icon size={24} />
+        <span style={badgeStyle}>
+          <Icon size={22} />
         </span>
-        <strong style={{ fontSize: '0.9rem' }}>{tile.title}</strong>
+        <strong style={{ fontSize: '0.98rem', color: 'var(--text-main)' }}>{tile.title}</strong>
+        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
+          {tile.desc}
+        </span>
       </button>
     );
   };
 
   return (
-    <div className="main-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+    <div className="main-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
       <div className="bento-card" style={{ padding: '1rem 1.25rem', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
         <div>
           <span className="aarogya-pill">
             <ShieldCheck size={13} /> {myDept} · Student
           </span>
-          <h2 style={{ fontSize: '1.15rem', marginTop: '0.35rem' }}>
+          <h2 style={{ fontSize: '1.18rem', marginTop: '0.35rem' }}>
             {user?.name} — {user?.profile?.college || 'Medical Student Hub'}
           </h2>
         </div>
@@ -92,13 +130,13 @@ export default function StudentHomeHub({
       {!activeModule ? (
         <>
           <div>
-            <h3 style={{ marginBottom: '0.65rem', fontSize: '1rem' }}>Core Features</h3>
-            <div className="icon-tile-grid">{STUDENT_CORE.map(renderIconTile)}</div>
+            <h3 style={{ marginBottom: '0.7rem', fontSize: '1rem' }}>Core Features</h3>
+            <div style={gridStyle}>{STUDENT_CORE.map(renderCard)}</div>
           </div>
 
           <div>
-            <h3 style={{ marginBottom: '0.65rem', fontSize: '1rem' }}>More Tools</h3>
-            <div className="icon-tile-grid">{STUDENT_EXTRA.map(renderIconTile)}</div>
+            <h3 style={{ marginBottom: '0.7rem', fontSize: '1rem' }}>More Tools</h3>
+            <div style={gridStyle}>{STUDENT_EXTRA.map(renderCard)}</div>
           </div>
         </>
       ) : (

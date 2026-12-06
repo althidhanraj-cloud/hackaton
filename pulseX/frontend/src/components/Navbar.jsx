@@ -20,8 +20,7 @@ export default function Navbar({
   const navItems = [
     { id: 'home', label: 'Home' },
     { id: 'dashboard', label: 'Patient & Elderly' },
-    { id: 'assistant', label: 'AI Tools & Voice' },
-    { id: 'doctor', label: 'Doctor & Student' }
+    { id: 'assistant', label: 'AI Tools & Voice' }
   ];
 
   return (

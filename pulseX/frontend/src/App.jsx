@@ -74,12 +74,7 @@ export default function App() {
   });
   const [showLangPicker, setShowLangPicker] = useState(false);
   const [currentUser, setCurrentUser] = useState(() => loadSavedSessionUser());
-  const [activeTab, setActiveTab] = useState(() => {
-    const saved = loadSavedSessionUser();
-    if (saved?.role === 'student') return 'student-world';
-    if (saved?.role === 'doctor') return 'doctor-world';
-    return 'home';
-  });
+  const [activeTab, setActiveTab] = useState('home');
   const [showClassicWorld, setShowClassicWorld] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [sosModalOpen, setSosModalOpen] = useState(false);
@@ -90,6 +85,18 @@ export default function App() {
 
   const role = currentUser?.role || 'citizen';
   const activeLangObj = getLanguageByCode(language);
+  const hubLabel =
+    role === 'student' ? 'Student Hub' : role === 'doctor' ? 'Doctor Hub' : 'Citizen Hub';
+
+  const handleSelectNavTab = (tab) => {
+    setShowClassicWorld(false);
+    setActiveTab(tab);
+  };
+
+  const returnToHub = () => {
+    setShowClassicWorld(false);
+    setActiveTab('home');
+  };
 
   const refreshNotifCount = useCallback(() => {
     if (!currentUser) {
@@ -188,11 +195,8 @@ export default function App() {
     setShowLangPicker(false);
     setHubPanel(null);
     setShowClassicWorld(false);
+    setActiveTab('home');
     if (user.profile?.language) setLanguage(user.profile.language);
-
-    if (user.role === 'student') setActiveTab('student-world');
-    else if (user.role === 'doctor') setActiveTab('doctor-world');
-    else setActiveTab('home');
 
     if (openExercisesImmediately && user.role === 'citizen') {
       setAssistantMode('wellness');
@@ -261,6 +265,7 @@ export default function App() {
   };
 
   const isAuthenticatedAndReady = Boolean(currentUser && currentUser.onboarded);
+  const isSharedTab = ['care', 'ai-suite'].includes(activeTab);
 
   return (
     <MotionConfig reducedMotion={reducedMotion ? 'user' : 'never'}>
@@ -286,8 +291,8 @@ export default function App() {
         ) : (
           <>
             <TopNav
-              activeTab={activeTab}
-              setActiveTab={setActiveTab}
+              activeTab={isSharedTab ? activeTab : 'home'}
+              setActiveTab={handleSelectNavTab}
               theme={theme}
               setTheme={setTheme}
               reducedMotion={reducedMotion}
@@ -349,15 +354,15 @@ export default function App() {
                     <ChevronDown size={13} />
                   </button>
                   {role === 'citizen' && (
-                    <button className="btn-pill-ghost" onClick={() => setAssistantMode('wellness')}>
+                    <button type="button" className="btn-pill-ghost" onClick={() => setAssistantMode('wellness')}>
                       <Dumbbell size={15} /> Exercises & Diet
                     </button>
                   )}
-                  <button className="btn-pill-primary" onClick={() => setAssistantMode('ai')}>
+                  <button type="button" className="btn-pill-primary" onClick={() => setAssistantMode('ai')}>
                     <Bot size={15} />{' '}
                     {role === 'citizen' ? 'Citizen AI' : role === 'student' ? 'Study AI' : 'Co-Pilot AI'}
                   </button>
-                  <button className="btn-pill-ghost" onClick={handleLogout}>
+                  <button type="button" className="btn-pill-ghost" onClick={handleLogout}>
                     <LogOut size={15} /> Log Out
                   </button>
                 </div>
@@ -376,7 +381,35 @@ export default function App() {
               </div>
             )}
 
-            {role === 'citizen' && activeTab === 'home' && (
+            {/* SHARED TOP-NAV PAGES FOR ALL 3 ROLES */}
+            {activeTab === 'care' && (
+              <div>
+                {role !== 'citizen' && (
+                  <div className="main-wrapper" style={{ paddingBottom: 0 }}>
+                    <button type="button" className="btn-pill-ghost" onClick={returnToHub}>
+                      <ArrowLeft size={15} /> Back to {hubLabel}
+                    </button>
+                  </div>
+                )}
+                <CareVitalsPage reducedMotion={reducedMotion} onOpenSOS={() => setSosModalOpen(true)} />
+              </div>
+            )}
+
+            {activeTab === 'ai-suite' && (
+              <div>
+                {role !== 'citizen' && (
+                  <div className="main-wrapper" style={{ paddingBottom: 0 }}>
+                    <button type="button" className="btn-pill-ghost" onClick={returnToHub}>
+                      <ArrowLeft size={15} /> Back to {hubLabel}
+                    </button>
+                  </div>
+                )}
+                <AiVillagePage reducedMotion={reducedMotion} onOpenSOS={() => setSosModalOpen(true)} />
+              </div>
+            )}
+
+            {/* ROLE-SPECIFIC HOME HUBS */}
+            {!isSharedTab && role === 'citizen' && (
               <CitizenHomeHub
                 user={currentUser}
                 language={language}
@@ -386,14 +419,8 @@ export default function App() {
                 onRefreshNotifCount={refreshNotifCount}
               />
             )}
-            {role === 'citizen' && activeTab === 'care' && (
-              <CareVitalsPage reducedMotion={reducedMotion} onOpenSOS={() => setSosModalOpen(true)} />
-            )}
-            {role === 'citizen' && activeTab === 'ai-suite' && (
-              <AiVillagePage reducedMotion={reducedMotion} onOpenSOS={() => setSosModalOpen(true)} />
-            )}
 
-            {role === 'student' && !showClassicWorld && (
+            {!isSharedTab && role === 'student' && !showClassicWorld && (
               <StudentHomeHub
                 user={currentUser}
                 language={language}
@@ -403,7 +430,7 @@ export default function App() {
                 onRefreshNotifCount={refreshNotifCount}
               />
             )}
-            {role === 'student' && showClassicWorld && (
+            {!isSharedTab && role === 'student' && showClassicWorld && (
               <div>
                 <div className="main-wrapper" style={{ paddingBottom: 0 }}>
                   <button type="button" className="btn-pill-ghost" onClick={() => setShowClassicWorld(false)}>
@@ -414,7 +441,7 @@ export default function App() {
               </div>
             )}
 
-            {role === 'doctor' && !showClassicWorld && (
+            {!isSharedTab && role === 'doctor' && !showClassicWorld && (
               <DoctorHomeHub
                 user={currentUser}
                 language={language}
@@ -425,7 +452,7 @@ export default function App() {
                 onRefreshNotifCount={refreshNotifCount}
               />
             )}
-            {role === 'doctor' && showClassicWorld && (
+            {!isSharedTab && role === 'doctor' && showClassicWorld && (
               <div>
                 <div className="main-wrapper" style={{ paddingBottom: 0 }}>
                   <button type="button" className="btn-pill-ghost" onClick={() => setShowClassicWorld(false)}>
@@ -436,7 +463,11 @@ export default function App() {
               </div>
             )}
 
-            <button className="btn-pill-primary aarogya-fab" onClick={() => setAssistantMode('ai')}>
+            <button
+              type="button"
+              className="btn-pill-primary aarogya-fab"
+              onClick={() => setAssistantMode('ai')}
+            >
               <Bot size={18} />
               {role === 'citizen'
                 ? 'Ask Citizen AI'
@@ -514,7 +545,7 @@ export default function App() {
                 >
                   Call 108 Emergency
                 </a>
-                <button className="btn-pill-ghost" onClick={() => setSosModalOpen(false)}>
+                <button type="button" className="btn-pill-ghost" onClick={() => setSosModalOpen(false)}>
                   Close
                 </button>
               </div>

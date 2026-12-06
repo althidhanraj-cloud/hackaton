@@ -41,26 +41,61 @@ const LanguageChangeModule = lazy(() => import('../modules/citizen/LanguageChang
 const FeedbackSupportModule = lazy(() => import('../modules/citizen/FeedbackSupportModule'));
 
 const CORE_TILES = [
-  { id: 'emergency', title: '108 Emergency', icon: PhoneCall },
-  { id: 'ai-helper', title: 'AI Helper', icon: Bot },
-  { id: 'health-table', title: 'Health Table', icon: Activity },
-  { id: 'scanner', title: 'Scan Cut / Lab', icon: ScanLine },
-  { id: 'doctor-consult', title: 'Doctor Consult', icon: Stethoscope },
-  { id: 'reminders', title: 'Reminders', icon: Bell },
-  { id: 'reports', title: 'Medical Reports', icon: FileText },
-  { id: 'my-family', title: 'My Family', icon: Users }
+  { id: 'emergency', title: '108 Emergency', desc: 'Instant ambulance & family SOS alert.', icon: PhoneCall },
+  { id: 'ai-helper', title: 'AI Helper', desc: 'Ask health questions in your language.', icon: Bot },
+  { id: 'health-table', title: 'Health Table', desc: 'Log daily BP, sugar & body vitals.', icon: Activity },
+  { id: 'scanner', title: 'Scan Cut / Lab', desc: 'Photo AI check for minor cuts & reports.', icon: ScanLine },
+  { id: 'doctor-consult', title: 'Doctor Consult', desc: 'Request PHC doctor tele-review.', icon: Stethoscope },
+  { id: 'reminders', title: 'Reminders', desc: 'Daily pill & checkup time alerts.', icon: Bell },
+  { id: 'reports', title: 'Medical Reports', desc: 'Store prescriptions & lab records.', icon: FileText },
+  { id: 'my-family', title: 'My Family', desc: 'Switch or link family Health IDs.', icon: Users }
 ];
 
 const EXTRA_TILES = [
-  { id: 'special-care', title: 'ICU Care', icon: Heart },
-  { id: 'medi-mart', title: 'Medi Mart', icon: ShoppingBag },
-  { id: 'student-support', title: 'Student Support', icon: GraduationCap },
-  { id: 'need-support', title: 'Need Support', icon: HelpCircle },
-  { id: 'give-support', title: 'Give Support', icon: PlusCircle },
-  { id: 'addiction-support', title: 'Addiction Care', icon: Lock },
-  { id: 'language-change', title: '22 Languages', icon: Languages },
-  { id: 'feedback', title: 'Feedback', icon: MessageSquare }
+  { id: 'special-care', title: 'ICU Care', desc: 'Home oxygen, elder & critical care log.', icon: Heart },
+  { id: 'medi-mart', title: 'Medi Mart', desc: 'First-aid kits & safe OTC checker.', icon: ShoppingBag },
+  { id: 'student-support', title: 'Student Support', desc: 'Connect with supervised medical students.', icon: GraduationCap },
+  { id: 'need-support', title: 'Need Support', desc: 'Request blood, transport or village aid.', icon: HelpCircle },
+  { id: 'give-support', title: 'Give Support', desc: 'Volunteer or donate supplies nearby.', icon: PlusCircle },
+  { id: 'addiction-support', title: 'Addiction Care', desc: 'Private habit recovery & 14416 helpline.', icon: Lock },
+  { id: 'language-change', title: '22 Languages', desc: 'Switch across 22 Indian languages.', icon: Languages },
+  { id: 'feedback', title: 'Feedback', desc: 'Report issues or suggest improvements.', icon: MessageSquare }
 ];
+
+const gridStyle = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+  gap: '1.15rem'
+};
+
+const cardStyle = {
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'flex-start',
+  justifyContent: 'flex-start',
+  textAlign: 'left',
+  gap: '0.55rem',
+  padding: '1.25rem',
+  borderRadius: '22px',
+  background: 'var(--card-bg)',
+  border: '1px solid var(--card-border)',
+  color: 'var(--text-main)',
+  fontFamily: 'inherit',
+  cursor: 'pointer',
+  backdropFilter: 'blur(16px)',
+  boxShadow: '0 10px 24px -10px rgba(15, 23, 42, 0.14)'
+};
+
+const badgeStyle = {
+  width: '44px',
+  height: '44px',
+  borderRadius: '14px',
+  display: 'grid',
+  placeItems: 'center',
+  background: 'var(--accent-soft)',
+  color: 'var(--accent)',
+  flexShrink: 0
+};
 
 export default function CitizenHomeHub({
   user,
@@ -94,35 +129,38 @@ export default function CitizenHomeHub({
     onRefreshNotifCount?.();
   };
 
-  const renderIconTile = (tile) => {
+  const renderCard = (tile) => {
     const Icon = tile.icon;
     return (
       <button
         key={tile.id}
         type="button"
-        className="icon-tile"
+        style={cardStyle}
         onClick={() => {
           setActiveModule(tile.id);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
       >
-        <span className="icon-tile-badge">
-          <Icon size={24} />
+        <span style={badgeStyle}>
+          <Icon size={22} />
         </span>
-        <strong style={{ fontSize: '0.9rem' }}>{tile.title}</strong>
+        <strong style={{ fontSize: '0.98rem', color: 'var(--text-main)' }}>{tile.title}</strong>
+        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
+          {tile.desc}
+        </span>
       </button>
     );
   };
 
   return (
-    <div className="main-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+    <div className="main-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
       <div className="bento-card" style={{ padding: '1rem 1.25rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
             <span className="aarogya-pill">
               <ShieldCheck size={13} /> {snapshot.healthId}
             </span>
-            <h2 style={{ fontSize: '1.15rem', marginTop: '0.35rem' }}>
+            <h2 style={{ fontSize: '1.18rem', marginTop: '0.35rem' }}>
               {snapshot.name}
             </h2>
             <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
@@ -150,13 +188,13 @@ export default function CitizenHomeHub({
       {!activeModule ? (
         <>
           <div>
-            <h3 style={{ marginBottom: '0.65rem', fontSize: '1rem' }}>Core Features</h3>
-            <div className="icon-tile-grid">{CORE_TILES.map(renderIconTile)}</div>
+            <h3 style={{ marginBottom: '0.7rem', fontSize: '1rem' }}>Core Features</h3>
+            <div style={gridStyle}>{CORE_TILES.map(renderCard)}</div>
           </div>
 
           <div>
-            <h3 style={{ marginBottom: '0.65rem', fontSize: '1rem' }}>More Features</h3>
-            <div className="icon-tile-grid">{EXTRA_TILES.map(renderIconTile)}</div>
+            <h3 style={{ marginBottom: '0.7rem', fontSize: '1rem' }}>More Features</h3>
+            <div style={gridStyle}>{EXTRA_TILES.map(renderCard)}</div>
           </div>
         </>
       ) : (

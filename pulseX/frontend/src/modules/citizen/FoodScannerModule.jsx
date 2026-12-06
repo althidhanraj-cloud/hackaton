@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { ScanBarcode, Camera, AlertTriangle, ShieldAlert, CheckCircle2, Search } from 'lucide-react';
 import { compressImageFile } from '../../data/aarogyaStore';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000';
+const API_BASE = import.meta.env.VITE_BACKEND_URL || import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000';
 
 export default function FoodScannerModule({ snapshot, languageObj }) {
   const [barcode, setBarcode] = useState('');

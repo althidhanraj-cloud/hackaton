@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, lazy, Suspense } from 'react';
 import {
   PhoneCall,
   Bot,
@@ -21,14 +21,25 @@ import {
 } from 'lucide-react';
 import { getFamilyProfiles, getLinkedPatientSnapshot } from '../data/linkedHealthChain';
 import { getLanguageByCode } from '../data/indianLanguages';
-import EmergencySupportModule from '../modules/citizen/EmergencySupportModule';
-import AiHelperModule from '../modules/citizen/AiHelperModule';
-import HealthTableModule from '../modules/citizen/HealthTableModule';
-import ScannerModule from '../modules/citizen/ScannerModule';
-import DoctorConsultModule from '../modules/citizen/DoctorConsultModule';
-import SetReminderModule from '../modules/citizen/SetReminderModule';
-import MedicalReportsModule from '../modules/citizen/MedicalReportsModule';
-import MyFamilyModule from '../modules/citizen/MyFamilyModule';
+
+// Lazy-load all 16 separate Citizen module files for fast loading on rural 3G/4G networks
+const EmergencySupportModule = lazy(() => import('../modules/citizen/EmergencySupportModule'));
+const AiHelperModule = lazy(() => import('../modules/citizen/AiHelperModule'));
+const HealthTableModule = lazy(() => import('../modules/citizen/HealthTableModule'));
+const ScannerModule = lazy(() => import('../modules/citizen/ScannerModule'));
+const DoctorConsultModule = lazy(() => import('../modules/citizen/DoctorConsultModule'));
+const SetReminderModule = lazy(() => import('../modules/citizen/SetReminderModule'));
+const MedicalReportsModule = lazy(() => import('../modules/citizen/MedicalReportsModule'));
+const MyFamilyModule = lazy(() => import('../modules/citizen/MyFamilyModule'));
+
+const SpecialCareIcuModule = lazy(() => import('../modules/citizen/SpecialCareIcuModule'));
+const MediMartModule = lazy(() => import('../modules/citizen/MediMartModule'));
+const StudentSupportModule = lazy(() => import('../modules/citizen/StudentSupportModule'));
+const NeedSupportModule = lazy(() => import('../modules/citizen/NeedSupportModule'));
+const GiveSupportModule = lazy(() => import('../modules/citizen/GiveSupportModule'));
+const AddictionSupportModule = lazy(() => import('../modules/citizen/AddictionSupportModule'));
+const LanguageChangeModule = lazy(() => import('../modules/citizen/LanguageChangeModule'));
+const FeedbackSupportModule = lazy(() => import('../modules/citizen/FeedbackSupportModule'));
 
 const CORE_TILES = [
   {
@@ -135,6 +146,7 @@ const EXTRA_TILES = [
 export default function CitizenHomeHub({
   user,
   language,
+  setLanguage,
   onOpenSOS,
   onToggleLanguagePicker,
   onRefreshNotifCount
@@ -164,10 +176,6 @@ export default function CitizenHomeHub({
   };
 
   const handleTileClick = (tileId) => {
-    if (tileId === 'language-change') {
-      onToggleLanguagePicker?.();
-      return;
-    }
     setActiveModule(tileId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -274,11 +282,9 @@ export default function CitizenHomeHub({
                       color: 'inherit'
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <Icon size={19} color="var(--accent-2)" />
-                        <strong style={{ fontSize: '0.95rem' }}>{tile.title}</strong>
-                      </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <Icon size={19} color="var(--accent-2)" />
+                      <strong style={{ fontSize: '0.95rem' }}>{tile.title}</strong>
                     </div>
                     <p style={{ fontSize: '0.83rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>
                       {tile.desc}
@@ -300,62 +306,95 @@ export default function CitizenHomeHub({
             <ArrowLeft size={16} /> Back to All 16 Citizen Features
           </button>
 
-          {activeModule === 'emergency' && (
-            <EmergencySupportModule snapshot={snapshot} user={user} onOpenSOS={onOpenSOS} />
-          )}
-          {activeModule === 'ai-helper' && (
-            <AiHelperModule
-              snapshot={snapshot}
-              user={user}
-              activeFamilyObj={activeFamilyObj}
-              languageObj={languageObj}
-            />
-          )}
-          {activeModule === 'health-table' && (
-            <HealthTableModule snapshot={snapshot} onDataChanged={bumpRefresh} />
-          )}
-          {activeModule === 'scanner' && (
-            <ScannerModule
-              snapshot={snapshot}
-              user={user}
-              activeFamilyObj={activeFamilyObj}
-              languageObj={languageObj}
-              onDataChanged={bumpRefresh}
-            />
-          )}
-          {activeModule === 'doctor-consult' && (
-            <DoctorConsultModule snapshot={snapshot} onDataChanged={bumpRefresh} />
-          )}
-          {activeModule === 'reminders' && (
-            <SetReminderModule snapshot={snapshot} onDataChanged={bumpRefresh} />
-          )}
-          {activeModule === 'reports' && (
-            <MedicalReportsModule
-              snapshot={snapshot}
-              user={user}
-              activeFamilyObj={activeFamilyObj}
-              languageObj={languageObj}
-              onDataChanged={bumpRefresh}
-            />
-          )}
-          {activeModule === 'my-family' && (
-            <MyFamilyModule
-              user={user}
-              familyProfiles={familyProfiles}
-              activeHealthId={activeHealthId}
-              onSelectHealthId={(id) => setActiveHealthId(id)}
-              onFamilyAdded={bumpRefresh}
-            />
-          )}
+          <Suspense fallback={<div className="bento-card">Loading module...</div>}>
+            {/* CORE 8 */}
+            {activeModule === 'emergency' && (
+              <EmergencySupportModule snapshot={snapshot} user={user} onOpenSOS={onOpenSOS} />
+            )}
+            {activeModule === 'ai-helper' && (
+              <AiHelperModule
+                snapshot={snapshot}
+                user={user}
+                activeFamilyObj={activeFamilyObj}
+                languageObj={languageObj}
+              />
+            )}
+            {activeModule === 'health-table' && (
+              <HealthTableModule snapshot={snapshot} onDataChanged={bumpRefresh} />
+            )}
+            {activeModule === 'scanner' && (
+              <ScannerModule
+                snapshot={snapshot}
+                user={user}
+                activeFamilyObj={activeFamilyObj}
+                languageObj={languageObj}
+                onDataChanged={bumpRefresh}
+              />
+            )}
+            {activeModule === 'doctor-consult' && (
+              <DoctorConsultModule snapshot={snapshot} onDataChanged={bumpRefresh} />
+            )}
+            {activeModule === 'reminders' && (
+              <SetReminderModule snapshot={snapshot} onDataChanged={bumpRefresh} />
+            )}
+            {activeModule === 'reports' && (
+              <MedicalReportsModule
+                snapshot={snapshot}
+                user={user}
+                activeFamilyObj={activeFamilyObj}
+                languageObj={languageObj}
+                onDataChanged={bumpRefresh}
+              />
+            )}
+            {activeModule === 'my-family' && (
+              <MyFamilyModule
+                user={user}
+                familyProfiles={familyProfiles}
+                activeHealthId={activeHealthId}
+                onSelectHealthId={(id) => setActiveHealthId(id)}
+                onFamilyAdded={bumpRefresh}
+              />
+            )}
 
-          {EXTRA_TILES.some((t) => t.id === activeModule) && (
-            <div className="bento-card">
-              <h3>Ready for Stage 2 Unlock</h3>
-              <p style={{ color: 'var(--text-muted)', marginTop: '0.4rem' }}>
-                This Extra feature file will be plugged in next in Stage 2 (Special Care ICU, Medi Mart, Student Support, Need/Give Support, Addiction Support & Feedback).
-              </p>
-            </div>
-          )}
+            {/* EXTRA 8 */}
+            {activeModule === 'special-care' && (
+              <SpecialCareIcuModule
+                snapshot={snapshot}
+                onOpenSOS={onOpenSOS}
+                onDataChanged={bumpRefresh}
+              />
+            )}
+            {activeModule === 'medi-mart' && (
+              <MediMartModule
+                snapshot={snapshot}
+                user={user}
+                activeFamilyObj={activeFamilyObj}
+                languageObj={languageObj}
+              />
+            )}
+            {activeModule === 'student-support' && (
+              <StudentSupportModule snapshot={snapshot} onDataChanged={bumpRefresh} />
+            )}
+            {activeModule === 'need-support' && (
+              <NeedSupportModule snapshot={snapshot} user={user} onDataChanged={bumpRefresh} />
+            )}
+            {activeModule === 'give-support' && (
+              <GiveSupportModule user={user} onDataChanged={bumpRefresh} />
+            )}
+            {activeModule === 'addiction-support' && (
+              <AddictionSupportModule user={user} onDataChanged={bumpRefresh} />
+            )}
+            {activeModule === 'language-change' && (
+              <LanguageChangeModule
+                language={language}
+                onChangeLanguage={setLanguage}
+                onToggleLanguagePicker={onToggleLanguagePicker}
+              />
+            )}
+            {activeModule === 'feedback' && (
+              <FeedbackSupportModule user={user} onDataChanged={bumpRefresh} />
+            )}
+          </Suspense>
         </div>
       )}
     </div>

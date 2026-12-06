@@ -352,6 +352,7 @@ export default function App() {
               <CitizenHomeHub
                 user={currentUser}
                 language={language}
+                setLanguage={setLanguage}
                 onOpenSOS={() => setSosModalOpen(true)}
                 onToggleLanguagePicker={() => setShowLangPicker((prev) => !prev)}
                 onRefreshNotifCount={refreshNotifCount}

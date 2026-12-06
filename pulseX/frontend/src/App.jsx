@@ -13,11 +13,11 @@ import {
 } from 'lucide-react';
 import './index.css';
 import TopNav from './components/TopNav';
-import RoleGate from './components/RoleGate';
 import AuthOnboardingFlow from './components/AuthOnboardingFlow';
 import RoleAiAssistant from './components/RoleAiAssistant';
 import IndianLanguagePicker from './components/IndianLanguagePicker';
 import HubDrawers from './components/HubDrawers';
+import HackathonDemoBar from './demo/HackathonDemoBar'; // DEMO ONLY — delete this line & file after demo
 import { getLanguageByCode } from './data/indianLanguages';
 import {
   STORE_KEYS,
@@ -72,7 +72,6 @@ export default function App() {
   });
   const [showLangPicker, setShowLangPicker] = useState(false);
   const [currentUser, setCurrentUser] = useState(() => loadSavedSessionUser());
-  const [role, setRole] = useState(() => loadSavedSessionUser()?.role || 'citizen');
   const [activeTab, setActiveTab] = useState(() => {
     const saved = loadSavedSessionUser();
     if (saved?.role === 'student') return 'student-world';
@@ -82,10 +81,11 @@ export default function App() {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [sosModalOpen, setSosModalOpen] = useState(false);
   const [assistantMode, setAssistantMode] = useState(null);
-  const [hubPanel, setHubPanel] = useState(null); // null | 'news' | 'notifications' | 'profile'
+  const [hubPanel, setHubPanel] = useState(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [cases, setCases] = useState(INITIAL_CASES);
 
+  const role = currentUser?.role || 'citizen';
   const activeLangObj = getLanguageByCode(language);
 
   const refreshNotifCount = useCallback(() => {
@@ -111,7 +111,6 @@ export default function App() {
 
   useEffect(() => {
     let activeCard = null;
-
     const resetCard = (card) => {
       if (!card) return;
       card.style.setProperty('--tilt-x', '0deg');
@@ -125,9 +124,7 @@ export default function App() {
       document.documentElement.style.setProperty('--mouse-y', `${e.clientY}px`);
 
       const card = e.target?.closest?.('.bento-card');
-      if (activeCard && activeCard !== card) {
-        resetCard(activeCard);
-      }
+      if (activeCard && activeCard !== card) resetCard(activeCard);
       activeCard = card || null;
 
       if (card && !card.classList.contains('aarogya-drawer')) {
@@ -136,7 +133,6 @@ export default function App() {
         const y = e.clientY - rect.top;
         card.style.setProperty('--card-x', `${x}px`);
         card.style.setProperty('--card-y', `${y}px`);
-
         const tiltY = (x / rect.width - 0.5) * 4.5;
         const tiltX = (0.5 - y / rect.height) * 4.5;
         card.style.setProperty('--tilt-x', `${tiltX.toFixed(2)}deg`);
@@ -173,12 +169,10 @@ export default function App() {
   const handleCompleteAuth = (user, openExercisesImmediately) => {
     localStorage.setItem(STORE_KEYS.SESSION, user.email);
     setCurrentUser(user);
-    setRole(user.role);
     setShowLangPicker(false);
     setHubPanel(null);
-    if (user.profile?.language) {
-      setLanguage(user.profile.language);
-    }
+    if (user.profile?.language) setLanguage(user.profile.language);
+
     if (user.role === 'student') setActiveTab('student-world');
     else if (user.role === 'doctor') setActiveTab('doctor-world');
     else setActiveTab('home');
@@ -195,13 +189,6 @@ export default function App() {
     setHubPanel(null);
     setShowLangPicker(false);
     setActiveTab('home');
-  };
-
-  const handleRoleChange = (nextRole) => {
-    setRole(nextRole);
-    if (nextRole === 'student') setActiveTab('student-world');
-    else if (nextRole === 'doctor') setActiveTab('doctor-world');
-    else setActiveTab('home');
   };
 
   const handleAddStudentCase = (newCase) => {
@@ -270,7 +257,10 @@ export default function App() {
               onOpenSOS={() => setSosModalOpen(true)}
             />
 
-            {/* CLEARLY VISIBLE SESSION BAR: PROFILE + NEWS + NOTIFICATIONS + 22 LANGUAGES + AI */}
+            {/* REMOVABLE HACKATHON DEMO BAR (Offline Simulator + Hidden API Health + Sync) */}
+            <HackathonDemoBar />
+
+            {/* SESSION BAR — NO INSTANT ROLE SWITCHING (LOG OUT REQUIRED TO SWITCH ROLES) */}
             <div style={{ padding: '0 1.25rem' }}>
               <div className="aarogya-session-bar">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
@@ -292,30 +282,16 @@ export default function App() {
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                  {/* PROFILE HUB BUTTON */}
-                  <button
-                    type="button"
-                    className="btn-pill-ghost"
-                    onClick={() => setHubPanel('profile')}
-                  >
+                  <button type="button" className="btn-pill-ghost" onClick={() => setHubPanel('profile')}>
                     <UserCircle size={16} color="var(--accent)" /> Profile & Cases
                   </button>
-
-                  {/* LIVE MEDICAL & ACCIDENT NEWS BUTTON */}
-                  <button
-                    type="button"
-                    className="btn-pill-ghost"
-                    onClick={() => setHubPanel('news')}
-                  >
+                  <button type="button" className="btn-pill-ghost" onClick={() => setHubPanel('news')}>
                     <Newspaper size={15} color="var(--accent)" /> News
                   </button>
-
-                  {/* PERSONAL NOTIFICATIONS BUTTON WITH UNREAD BADGE */}
                   <button
                     type="button"
                     className="btn-pill-ghost"
                     onClick={() => setHubPanel('notifications')}
-                    style={{ position: 'relative' }}
                   >
                     <Bell size={15} color="var(--accent)" /> Notifications
                     {unreadCount > 0 && (
@@ -333,8 +309,6 @@ export default function App() {
                       </span>
                     )}
                   </button>
-
-                  {/* 22-LANGUAGE SWITCHER */}
                   <button
                     type="button"
                     className="btn-pill-ghost"
@@ -344,22 +318,15 @@ export default function App() {
                     {activeLangObj.native}
                     <ChevronDown size={13} />
                   </button>
-
                   {role === 'citizen' && (
                     <button className="btn-pill-ghost" onClick={() => setAssistantMode('wellness')}>
                       <Dumbbell size={15} /> Exercises & Diet
                     </button>
                   )}
-
                   <button className="btn-pill-primary" onClick={() => setAssistantMode('ai')}>
                     <Bot size={15} />{' '}
-                    {role === 'citizen'
-                      ? 'Citizen AI'
-                      : role === 'student'
-                      ? 'Study AI'
-                      : 'Co-Pilot AI'}
+                    {role === 'citizen' ? 'Citizen AI' : role === 'student' ? 'Study AI' : 'Co-Pilot AI'}
                   </button>
-
                   <button className="btn-pill-ghost" onClick={handleLogout}>
                     <LogOut size={15} /> Log Out
                   </button>
@@ -379,23 +346,22 @@ export default function App() {
               </div>
             )}
 
-            <RoleGate role={role} setRole={handleRoleChange} />
-
-            {activeTab === 'home' && role === 'citizen' && (
+            {/* ROLE-LOCKED VIEWS (RoleGate Removed — Log Out to Switch Accounts) */}
+            {role === 'citizen' && activeTab === 'home' && (
               <HomePage setActiveTab={setActiveTab} theme={theme} reducedMotion={reducedMotion} />
             )}
-            {activeTab === 'care' && (
+            {role === 'citizen' && activeTab === 'care' && (
               <CareVitalsPage reducedMotion={reducedMotion} onOpenSOS={() => setSosModalOpen(true)} />
             )}
-            {activeTab === 'ai-suite' && (
+            {role === 'citizen' && activeTab === 'ai-suite' && (
               <AiVillagePage reducedMotion={reducedMotion} onOpenSOS={() => setSosModalOpen(true)} />
             )}
-            {(activeTab === 'student-world' || (activeTab === 'home' && role === 'student')) && (
+
+            {role === 'student' && (
               <StudentWorldPage reducedMotion={reducedMotion} onSubmitCaseForDoctor={handleAddStudentCase} />
             )}
-            {(activeTab === 'doctor-world' ||
-              activeTab === 'clinical' ||
-              (activeTab === 'home' && role === 'doctor')) && (
+
+            {role === 'doctor' && (
               <DoctorWorldPage reducedMotion={reducedMotion} cases={cases} onApproveCase={handleApproveCase} />
             )}
 

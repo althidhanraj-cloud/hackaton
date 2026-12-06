@@ -21,7 +21,6 @@ import HubDrawers from './components/HubDrawers';
 import CitizenHomeHub from './components/CitizenHomeHub';
 import StudentHomeHub from './components/StudentHomeHub';
 import DoctorHomeHub from './components/DoctorHomeHub';
-import HackathonDemoBar from './demo/HackathonDemoBar'; // DEMO ONLY — delete after demo
 import { getLanguageByCode } from './data/indianLanguages';
 import {
   STORE_KEYS,

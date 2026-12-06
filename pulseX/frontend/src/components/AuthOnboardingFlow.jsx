@@ -27,6 +27,8 @@ import {
   upsertUser
 } from '../data/aarogyaStore';
 
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://127.0.0.1:5000';
+
 const TEXT = {
   en: {
     tagline: 'Heal · Learn · Care',
@@ -133,6 +135,25 @@ export function computeBmiInfo(heightCm, weightKg) {
   return { bmi, label, tone };
 }
 
+async function postAuthEndpoint(path, payload) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const res = await fetch(`${BACKEND_URL}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    return { reachable: true, status: res.status, data };
+  } catch {
+    return { reachable: false, status: 0, data: {} };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export default function AuthOnboardingFlow({
   theme,
   setTheme,
@@ -148,8 +169,9 @@ export default function AuthOnboardingFlow({
   const [authMode, setAuthMode] = useState('signup');
   const [showLangPicker, setShowLangPicker] = useState(false);
   const [activeUser, setActiveUser] = useState(pendingUser || null);
+  const [authBusy, setAuthBusy] = useState(false);
 
-  // Sign Up / Log In fields (with Gender)
+  // Sign Up / Log In fields
   const [name, setName] = useState('');
   const [gender, setGender] = useState('Female');
   const [email, setEmail] = useState('');
@@ -168,13 +190,13 @@ export default function AuthOnboardingFlow({
   const [sosPhone, setSosPhone] = useState('');
   const [citizenSnapshot, setCitizenSnapshot] = useState(null);
 
-  // Student onboarding fields (with Department / Specialty)
+  // Student onboarding fields
   const [college, setCollege] = useState('');
   const [courseYear, setCourseYear] = useState('MBBS Year 3–4');
   const [rollId, setRollId] = useState('');
   const [studentDept, setStudentDept] = useState('Gynecology & Obstetrics');
 
-  // Doctor onboarding fields (with Department / Specialty)
+  // Doctor onboarding fields
   const [hospital, setHospital] = useState('');
   const [qualification, setQualification] = useState('MBBS · MD');
   const [doctorDept, setDoctorDept] = useState('Cardiology');
@@ -254,15 +276,44 @@ export default function AuthOnboardingFlow({
     onCompleteAuth(saved, false);
   };
 
-  const handleAuthSubmit = (e) => {
+  const handleAuthSubmit = async (e) => {
     e.preventDefault();
     setAuthError('');
+    setAuthBusy(true);
+
     const cleanEmail = email.trim().toLowerCase();
-    const users = getSavedUsers();
+    const generatedId = role === 'citizen' ? generateHealthId() : '';
 
     if (authMode === 'signup') {
+      // 1. Try Salted Password Backend Signup first
+      const apiRes = await postAuthEndpoint('/api/auth/signup', {
+        name: name.trim() || 'AAROGYA Member',
+        email: cleanEmail,
+        password,
+        role,
+        gender,
+        healthId: generatedId,
+        profile: { language }
+      });
+
+      if (apiRes.reachable) {
+        setAuthBusy(false);
+        if (!apiRes.data.ok) {
+          setAuthError(apiRes.data.error || 'Unable to sign up. Please check your details.');
+          return;
+        }
+        // Cache safe user metadata locally (never store plain-text password when backend handled it)
+        const safeUser = upsertUser({ ...apiRes.data.user, password: '' });
+        setActiveUser(safeUser);
+        setStage('onboarding');
+        return;
+      }
+
+      // 2. Offline fallback if backend is not reachable
+      const users = getSavedUsers();
       if (users.some((u) => u.email === cleanEmail)) {
-        setAuthError('This email is already registered. Please switch to Log In.');
+        setAuthBusy(false);
+        setAuthError('This email is already registered offline. Please switch to Log In.');
         return;
       }
       const newUser = upsertUser({
@@ -271,16 +322,42 @@ export default function AuthOnboardingFlow({
         password,
         role,
         gender,
-        healthId: role === 'citizen' ? generateHealthId() : '',
+        healthId: generatedId,
         onboarded: false,
         profile: { language }
       });
+      setAuthBusy(false);
       setActiveUser(newUser);
       setStage('onboarding');
     } else {
+      // 1. Try Salted Password Backend Login first
+      const apiRes = await postAuthEndpoint('/api/auth/login', {
+        email: cleanEmail,
+        password
+      });
+
+      if (apiRes.reachable) {
+        setAuthBusy(false);
+        if (!apiRes.data.ok) {
+          setAuthError(apiRes.data.error || 'Invalid email or password.');
+          return;
+        }
+        const safeUser = upsertUser({ ...apiRes.data.user, password: '' });
+        if (safeUser.onboarded) {
+          onCompleteAuth(safeUser, false);
+        } else {
+          setActiveUser(safeUser);
+          setStage('onboarding');
+        }
+        return;
+      }
+
+      // 2. Offline fallback login
+      const users = getSavedUsers();
       const found = users.find((u) => u.email === cleanEmail && u.password === password);
+      setAuthBusy(false);
       if (!found) {
-        setAuthError('Invalid email or password. Try again or use a 1-Click Demo button below.');
+        setAuthError('Invalid email or password (or backend offline). Try again or use a 1-Click Demo button.');
         return;
       }
       if (found.onboarded) {
@@ -290,6 +367,17 @@ export default function AuthOnboardingFlow({
         setStage('onboarding');
       }
     }
+  };
+
+  const syncUserProfileToBackend = async (updatedUser) => {
+    const saved = upsertUser(updatedUser);
+    await postAuthEndpoint('/api/auth/profile', {
+      email: saved.email,
+      onboarded: saved.onboarded,
+      healthId: saved.healthId,
+      profile: saved.profile
+    });
+    return saved;
   };
 
   const quickFillCurrentOnboarding = () => {
@@ -320,7 +408,7 @@ export default function AuthOnboardingFlow({
     }
   };
 
-  const handleCitizenAnalyze = (e) => {
+  const handleCitizenAnalyze = async (e) => {
     e.preventDefault();
     const bmiData = computeBmiInfo(height, weight) || {
       bmi: 22.0,
@@ -336,7 +424,7 @@ export default function AuthOnboardingFlow({
         ? 'Youth (Active Play & Posture)'
         : 'Adult (Daily Cardio & Strength)';
 
-    const updatedUser = upsertUser({
+    const updatedUser = await syncUserProfileToBackend({
       ...activeUser,
       healthId: activeUser.healthId || generateHealthId(),
       onboarded: true,
@@ -374,9 +462,9 @@ export default function AuthOnboardingFlow({
     setCitizenSnapshot({ bmiData, insights, updatedUser });
   };
 
-  const handleStudentSubmit = (e) => {
+  const handleStudentSubmit = async (e) => {
     e.preventDefault();
-    const updatedUser = upsertUser({
+    const updatedUser = await syncUserProfileToBackend({
       ...activeUser,
       onboarded: true,
       profile: {
@@ -391,9 +479,9 @@ export default function AuthOnboardingFlow({
     onCompleteAuth(updatedUser, false);
   };
 
-  const handleDoctorSubmit = (e) => {
+  const handleDoctorSubmit = async (e) => {
     e.preventDefault();
-    const updatedUser = upsertUser({
+    const updatedUser = await syncUserProfileToBackend({
       ...activeUser,
       onboarded: true,
       profile: {
@@ -586,7 +674,7 @@ export default function AuthOnboardingFlow({
           </div>
         )}
 
-        {/* STAGE 2: SIGN UP / LOG IN + ROLE & GENDER SELECTION */}
+        {/* STAGE 2: SIGN UP / LOG IN (SALTED BACKEND AUTH + OFFLINE FALLBACK) */}
         {stage === 'auth' && (
           <div className="bento-card" style={{ maxWidth: 490, margin: '1rem auto' }}>
             <div className="aarogya-tabs">
@@ -670,7 +758,7 @@ export default function AuthOnboardingFlow({
               </label>
 
               <label className="aarogya-label">
-                Password
+                Password (Salted & Encrypted on Server)
                 <input
                   className="aarogya-input"
                   type="password"
@@ -686,8 +774,17 @@ export default function AuthOnboardingFlow({
                 <p style={{ color: '#ef4444', fontSize: '0.86rem', fontWeight: 600 }}>{authError}</p>
               )}
 
-              <button type="submit" className="btn-pill-primary" style={{ width: '100%', justifyContent: 'center' }}>
-                {authMode === 'signup' ? 'Continue to Role Setup' : 'Log In to My World'}
+              <button
+                type="submit"
+                className="btn-pill-primary"
+                disabled={authBusy}
+                style={{ width: '100%', justifyContent: 'center' }}
+              >
+                {authBusy
+                  ? 'Verifying Credentials...'
+                  : authMode === 'signup'
+                  ? 'Continue to Role Setup'
+                  : 'Log In to My World'}
                 <ArrowRight size={16} />
               </button>
             </form>
@@ -757,7 +854,6 @@ export default function AuthOnboardingFlow({
                     )}
                   </div>
 
-                  {/* GENDER-SMART FAST INDIAN HEALTH CHIPS */}
                   <div>
                     <div className="aarogya-label" style={{ marginBottom: '0.45rem' }}>
                       Fast Select: Common Indian Health Concerns{' '}
@@ -781,7 +877,6 @@ export default function AuthOnboardingFlow({
                     </div>
                   </div>
 
-                  {/* WRITTEN HEALTH PROBLEM BOX */}
                   <label className="aarogya-label">
                     Write Your Health Problem / Symptoms / Current Medicines (Optional)
                     <textarea

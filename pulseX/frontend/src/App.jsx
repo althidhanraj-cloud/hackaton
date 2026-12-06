@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { MotionConfig } from 'framer-motion';
-import CitizenHomeHub from './components/CitizenHomeHub';
 import {
   Bot,
   Dumbbell,
@@ -10,7 +9,8 @@ import {
   ShieldCheck,
   Newspaper,
   Bell,
-  UserCircle
+  UserCircle,
+  ArrowLeft
 } from 'lucide-react';
 import './index.css';
 import TopNav from './components/TopNav';
@@ -18,7 +18,10 @@ import AuthOnboardingFlow from './components/AuthOnboardingFlow';
 import RoleAiAssistant from './components/RoleAiAssistant';
 import IndianLanguagePicker from './components/IndianLanguagePicker';
 import HubDrawers from './components/HubDrawers';
-import HackathonDemoBar from './demo/HackathonDemoBar'; // DEMO ONLY — delete this line & file after demo
+import CitizenHomeHub from './components/CitizenHomeHub';
+import StudentHomeHub from './components/StudentHomeHub';
+import DoctorHomeHub from './components/DoctorHomeHub';
+import HackathonDemoBar from './demo/HackathonDemoBar'; // DEMO ONLY — delete after demo
 import { getLanguageByCode } from './data/indianLanguages';
 import {
   STORE_KEYS,
@@ -26,7 +29,6 @@ import {
   getNotificationsForUser,
   pushNotification
 } from './data/aarogyaStore';
-import HomePage from './pages/HomePage';
 import CareVitalsPage from './pages/CareVitalsPage';
 import AiVillagePage from './pages/AiVillagePage';
 import StudentWorldPage from './pages/StudentWorldPage';
@@ -79,6 +81,7 @@ export default function App() {
     if (saved?.role === 'doctor') return 'doctor-world';
     return 'home';
   });
+  const [showClassicWorld, setShowClassicWorld] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [sosModalOpen, setSosModalOpen] = useState(false);
   const [assistantMode, setAssistantMode] = useState(null);
@@ -112,6 +115,9 @@ export default function App() {
 
   useEffect(() => {
     let activeCard = null;
+    let rafId = null;
+    let lastEvent = null;
+
     const resetCard = (card) => {
       if (!card) return;
       card.style.setProperty('--tilt-x', '0deg');
@@ -119,8 +125,11 @@ export default function App() {
       card.style.setProperty('--lift', '0px');
     };
 
-    const handlePointerMove = (e) => {
-      if (reducedMotion) return;
+    const processPointer = () => {
+      rafId = null;
+      const e = lastEvent;
+      if (!e || reducedMotion) return;
+
       document.documentElement.style.setProperty('--mouse-x', `${e.clientX}px`);
       document.documentElement.style.setProperty('--mouse-y', `${e.clientY}px`);
 
@@ -140,6 +149,12 @@ export default function App() {
         card.style.setProperty('--tilt-y', `${tiltY.toFixed(2)}deg`);
         card.style.setProperty('--lift', '-3px');
       }
+    };
+
+    const handlePointerMove = (e) => {
+      if (reducedMotion || e.pointerType === 'touch') return;
+      lastEvent = e;
+      if (!rafId) rafId = window.requestAnimationFrame(processPointer);
     };
 
     const handlePointerLeave = () => {
@@ -163,6 +178,7 @@ export default function App() {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerleave', handlePointerLeave);
       window.removeEventListener('scroll', handleScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
       resetCard(activeCard);
     };
   }, [reducedMotion]);
@@ -172,6 +188,7 @@ export default function App() {
     setCurrentUser(user);
     setShowLangPicker(false);
     setHubPanel(null);
+    setShowClassicWorld(false);
     if (user.profile?.language) setLanguage(user.profile.language);
 
     if (user.role === 'student') setActiveTab('student-world');
@@ -189,6 +206,7 @@ export default function App() {
     setAssistantMode(null);
     setHubPanel(null);
     setShowLangPicker(false);
+    setShowClassicWorld(false);
     setActiveTab('home');
   };
 
@@ -219,6 +237,26 @@ export default function App() {
       targetRole: 'student',
       title: `✅ Case ${caseId} Approved`,
       message: 'Supervising doctor approved your educational case note.'
+    });
+    refreshNotifCount();
+  };
+
+  const handleRequestRevision = (caseId) => {
+    setCases((prev) =>
+      prev.map((c) =>
+        c.id === caseId
+          ? {
+              ...c,
+              status: 'Revision Requested by Doctor',
+              doctorRemarks: 'Please add red-flag checks and household medication history.'
+            }
+          : c
+      )
+    );
+    pushNotification({
+      targetRole: 'student',
+      title: `📝 Revision Requested (${caseId})`,
+      message: 'Supervising doctor requested additional red-flag details.'
     });
     refreshNotifCount();
   };
@@ -258,10 +296,8 @@ export default function App() {
               onOpenSOS={() => setSosModalOpen(true)}
             />
 
-            {/* REMOVABLE HACKATHON DEMO BAR (Offline Simulator + Hidden API Health + Sync) */}
             <HackathonDemoBar />
 
-            {/* SESSION BAR — NO INSTANT ROLE SWITCHING (LOG OUT REQUIRED TO SWITCH ROLES) */}
             <div style={{ padding: '0 1.25rem' }}>
               <div className="aarogya-session-bar">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
@@ -289,11 +325,7 @@ export default function App() {
                   <button type="button" className="btn-pill-ghost" onClick={() => setHubPanel('news')}>
                     <Newspaper size={15} color="var(--accent)" /> News
                   </button>
-                  <button
-                    type="button"
-                    className="btn-pill-ghost"
-                    onClick={() => setHubPanel('notifications')}
-                  >
+                  <button type="button" className="btn-pill-ghost" onClick={() => setHubPanel('notifications')}>
                     <Bell size={15} color="var(--accent)" /> Notifications
                     {unreadCount > 0 && (
                       <span
@@ -347,7 +379,7 @@ export default function App() {
               </div>
             )}
 
-            {/* ROLE-LOCKED VIEWS (RoleGate Removed — Log Out to Switch Accounts) */}
+            {/* CITIZEN ROLE VIEWS */}
             {role === 'citizen' && activeTab === 'home' && (
               <CitizenHomeHub
                 user={currentUser}
@@ -365,12 +397,49 @@ export default function App() {
               <AiVillagePage reducedMotion={reducedMotion} onOpenSOS={() => setSosModalOpen(true)} />
             )}
 
-            {role === 'student' && (
-              <StudentWorldPage reducedMotion={reducedMotion} onSubmitCaseForDoctor={handleAddStudentCase} />
+            {/* STUDENT ROLE VIEWS */}
+            {role === 'student' && !showClassicWorld && (
+              <StudentHomeHub
+                user={currentUser}
+                language={language}
+                cases={cases}
+                onOpenNews={() => setHubPanel('news')}
+                onOpenClassicWorld={() => setShowClassicWorld(true)}
+                onRefreshNotifCount={refreshNotifCount}
+              />
+            )}
+            {role === 'student' && showClassicWorld && (
+              <div>
+                <div className="main-wrapper" style={{ paddingBottom: 0 }}>
+                  <button type="button" className="btn-pill-ghost" onClick={() => setShowClassicWorld(false)}>
+                    <ArrowLeft size={15} /> Back to Student Core Hub
+                  </button>
+                </div>
+                <StudentWorldPage reducedMotion={reducedMotion} onSubmitCaseForDoctor={handleAddStudentCase} />
+              </div>
             )}
 
-            {role === 'doctor' && (
-              <DoctorWorldPage reducedMotion={reducedMotion} cases={cases} onApproveCase={handleApproveCase} />
+            {/* DOCTOR ROLE VIEWS */}
+            {role === 'doctor' && !showClassicWorld && (
+              <DoctorHomeHub
+                user={currentUser}
+                language={language}
+                cases={cases}
+                onApproveCase={handleApproveCase}
+                onRequestRevision={handleRequestRevision}
+                onOpenClassicWorld={() => setShowClassicWorld(true)}
+                onRefreshNotifCount={refreshNotifCount}
+              />
+            )}
+            {role === 'doctor' && showClassicWorld && (
+              <div>
+                <div className="main-wrapper" style={{ paddingBottom: 0 }}>
+                  <button type="button" className="btn-pill-ghost" onClick={() => setShowClassicWorld(false)}>
+                    <ArrowLeft size={15} /> Back to Doctor Core Hub
+                  </button>
+                </div>
+                <DoctorWorldPage reducedMotion={reducedMotion} cases={cases} onApproveCase={handleApproveCase} />
+              </div>
             )}
 
             <button className="btn-pill-primary aarogya-fab" onClick={() => setAssistantMode('ai')}>

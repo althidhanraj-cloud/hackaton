@@ -2,6 +2,7 @@ import base64
 import json
 import os
 import re
+import secrets
 import sqlite3
 import time
 from datetime import datetime
@@ -9,6 +10,7 @@ import requests
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from dotenv import load_dotenv
+from werkzeug.security import generate_password_hash, check_password_hash
 
 try:
     from google import genai
@@ -36,8 +38,30 @@ WEBSITE_NEWS_KEYWORDS = [
 EMERGENCY_REGEX = re.compile(r"(accident|crash|ambulance|trauma|emergency|injury)", re.I)
 
 
-def init_db():
+def get_db():
     conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db():
+    conn = get_db()
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS users (
+            email TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            password_hash TEXT NOT NULL,
+            role TEXT NOT NULL,
+            gender TEXT NOT NULL,
+            health_id TEXT,
+            onboarded INTEGER DEFAULT 0,
+            profile_json TEXT NOT NULL,
+            session_token TEXT,
+            created_at TEXT NOT NULL
+        )
+        """
+    )
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS synced_records (
@@ -54,6 +78,19 @@ def init_db():
 
 
 init_db()
+
+
+def serialize_user_row(row):
+    return {
+        "name": row["name"],
+        "email": row["email"],
+        "role": row["role"],
+        "gender": row["gender"],
+        "healthId": row["health_id"] or "",
+        "onboarded": bool(row["onboarded"]),
+        "profile": json.loads(row["profile_json"] or "{}"),
+        "sessionToken": row["session_token"] or ""
+    }
 
 
 def strip_html(text):
@@ -73,10 +110,100 @@ def api_health():
         "status": "ok",
         "newsConfigured": bool(news_key and "paste_your" not in news_key),
         "geminiConfigured": bool(GENAI_AVAILABLE and gemini_key and "paste_your" not in gemini_key),
-        "geminiModel": os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+        "geminiModel": os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")
     }), 200
 
 
+#SALTED PASSWORD AUTHENTICATION ENDPOINTS                  
+
+@app.route("/api/auth/signup", methods=["POST"])
+def auth_signup():
+    body = request.get_json(silent=True) or {}
+    email = str(body.get("email") or "").strip().lower()
+    password = str(body.get("password") or "")
+    name = str(body.get("name") or "AAROGYA Member").strip()
+    role = str(body.get("role") or "citizen").strip()
+    gender = str(body.get("gender") or "Prefer not to say").strip()
+    health_id = str(body.get("healthId") or "").strip()
+    profile = body.get("profile") or {}
+
+    if not email or len(password) < 4:
+        return jsonify({"ok": False, "error": "Valid email and 4+ char password required."}), 400
+
+    conn = get_db()
+    existing = conn.execute("SELECT email FROM users WHERE email = ?", (email,)).fetchone()
+    if existing:
+        conn.close()
+        return jsonify({"ok": False, "error": "This email is already registered. Please Log In."}), 409
+
+    pw_hash = generate_password_hash(password, method="pbkdf2:sha256", salt_length=16)
+    token = secrets.token_urlsafe(24)
+    now_iso = datetime.utcnow().isoformat()
+
+    conn.execute(
+        """
+        INSERT INTO users (email, name, password_hash, role, gender, health_id, onboarded, profile_json, session_token, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
+        """,
+        (email, name, pw_hash, role, gender, health_id, json.dumps(profile, ensure_ascii=False), token, now_iso)
+    )
+    conn.commit()
+    row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+    conn.close()
+    return jsonify({"ok": True, "user": serialize_user_row(row)}), 201
+
+
+@app.route("/api/auth/login", methods=["POST"])
+def auth_login():
+    body = request.get_json(silent=True) or {}
+    email = str(body.get("email") or "").strip().lower()
+    password = str(body.get("password") or "")
+
+    conn = get_db()
+    row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+    if not row or not check_password_hash(row["password_hash"], password):
+        conn.close()
+        return jsonify({"ok": False, "error": "Invalid email or password."}), 401
+
+    token = secrets.token_urlsafe(24)
+    conn.execute("UPDATE users SET session_token = ? WHERE email = ?", (token, email))
+    conn.commit()
+    row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+    conn.close()
+    return jsonify({"ok": True, "user": serialize_user_row(row)}), 200
+
+
+@app.route("/api/auth/profile", methods=["POST"])
+def auth_update_profile():
+    body = request.get_json(silent=True) or {}
+    email = str(body.get("email") or "").strip().lower()
+    onboarded = 1 if body.get("onboarded") else 0
+    health_id = str(body.get("healthId") or "").strip()
+    profile = body.get("profile") or {}
+
+    conn = get_db()
+    row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"ok": False, "error": "User not found"}), 404
+
+    conn.execute(
+        """
+        UPDATE users
+        SET onboarded = ?, health_id = COALESCE(NULLIF(?, ''), health_id), profile_json = ?
+        WHERE email = ?
+        """,
+        (onboarded, health_id, json.dumps(profile, ensure_ascii=False), email)
+    )
+    conn.commit()
+    updated = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+    conn.close()
+    return jsonify({"ok": True, "user": serialize_user_row(updated)}), 200
+
+
+#========================================================= */
+# NEWS, GEMINI AI & OFFLINE SYNC ENDPOINTS                  */
+# ========================================================= */
 @app.route("/api/news", methods=["GET"])
 def get_medical_news():
     force = request.args.get("refresh") == "1"
@@ -161,19 +288,10 @@ def get_medical_news():
 @app.route("/api/ai", methods=["POST"])
 def ask_gemini_health_ai():
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
-    gemini_model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
+    gemini_model = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen").strip()
 
-    if not GENAI_AVAILABLE:
-        return jsonify({
-            "ok": False,
-            "error": "google-genai not installed. Run: pip install -r requirements.txt"
-        }), 200
-
-    if not gemini_key or "paste_your" in gemini_key:
-        return jsonify({
-            "ok": False,
-            "error": "GEMINI_API_KEY not configured in backend/.env"
-        }), 200
+    if not GENAI_AVAILABLE or not gemini_key or "paste_your" in gemini_key:
+        return jsonify({"ok": False, "error": "Gemini backend not configured"}), 200
 
     body = request.get_json(silent=True) or {}
     question = str(body.get("question") or "").strip()
@@ -187,15 +305,14 @@ def ask_gemini_health_ai():
 
     system_prompt = (
         "You are AAROGYA AI, a calm, safety-first Indian rural healthcare assistant. "
-        f"Respond clearly in {language_name} (keep medical terms simple and practical). "
-        f"Current user role: {role}. "
+        f"Respond clearly in {language_name}. Current user role: {role}. "
         "CRITICAL SAFETY RULES:\n"
         "1. Always inspect the provided READ-ONLY Linked Patient Snapshot before answering.\n"
         "2. If Diabetes/Sugar is present and the query involves ANY cut, wound, blister, foot sore, or burn, "
-        "you MUST apply the Diabetic Wound Protocol: warn about slow healing & nerve numbness, advise gentle clean-water rinse "
+        "apply the Diabetic Wound Protocol: warn about slow healing & nerve numbness, advise gentle clean-water rinse "
         "and sterile dry covering, warn against soaking/toothpaste/herbal pastes, suggest checking blood sugar, and urge PHC doctor check.\n"
-        "3. Never prescribe medications or replace a licensed doctor. Flag emergency symptoms with Call 108 immediately.\n"
-        "4. Keep responses concise (4–7 crisp bullet points or short paragraphs)."
+        "3. Never prescribe medications or replace a licensed doctor. Flag emergencies with Call 108 immediately.\n"
+        "4. Keep responses concise (4–7 crisp bullet points)."
     )
 
     context_summary = json.dumps({
@@ -210,8 +327,7 @@ def ask_gemini_health_ai():
         "recentProblems": snapshot.get("healthProblems", [])
     }, ensure_ascii=False)
 
-    user_prompt = f"READ-ONLY LINKED PATIENT SNAPSHOT:\n{context_summary}\n\nUSER QUESTION:\n{question}"
-    contents = [user_prompt]
+    contents = [f"READ-ONLY LINKED PATIENT SNAPSHOT:\n{context_summary}\n\nUSER QUESTION:\n{question}"]
 
     if image_data_url.startswith("data:image/"):
         try:
@@ -236,11 +352,7 @@ def ask_gemini_health_ai():
         answer_text = (response.text or "").strip()
         if not answer_text:
             return jsonify({"ok": False, "error": "Empty AI response"}), 200
-        return jsonify({
-            "ok": True,
-            "answer": answer_text,
-            "model": gemini_model
-        }), 200
+        return jsonify({"ok": True, "answer": answer_text, "model": gemini_model}), 200
     except Exception:
         return jsonify({"ok": False, "error": "Gemini API request failed"}), 200
 
@@ -252,7 +364,7 @@ def sync_offline_records():
     if not isinstance(items, list):
         return jsonify({"ok": False, "synced": 0}), 400
 
-    conn = sqlite3.connect(DB_PATH)
+    conn = get_db()
     synced_ids = []
     now_iso = datetime.utcnow().isoformat()
 

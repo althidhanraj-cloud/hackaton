@@ -6,6 +6,7 @@ import {
   addBucketRecord,
   askHybridHealthAi
 } from '../../data/linkedHealthChain';
+import { saveMediaToVault } from '../../data/offlineVault';
 import { compressImageFile } from '../../data/aarogyaStore';
 
 export default function MedicalReportsModule({
@@ -29,14 +30,26 @@ export default function MedicalReportsModule({
     setPhoto(await compressImageFile(f));
   };
 
-  const handleAddReport = (e) => {
+  const handleAddReport = async (e) => {
     e.preventDefault();
     if (!values.trim() && !photo) return;
+
+    let vaultMediaId = '';
+    if (photo) {
+      vaultMediaId = await saveMediaToVault({
+        healthId: snapshot.healthId,
+        kind: 'medical-report',
+        title: `${title.trim()} (${reportDate})`,
+        dataUrl: photo
+      });
+    }
+
     const next = addBucketRecord(BUCKETS.REPORTS, snapshot.healthId, {
       title: title.trim(),
       values: values.trim() || 'Attached image report',
       reportDate,
-      photo
+      photo: vaultMediaId ? '' : photo,
+      vaultMediaId
     });
     setReports(next);
     setValues('');

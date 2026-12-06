@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ScanLine, Camera, Sparkles, CheckCircle2 } from 'lucide-react';
 import { askHybridHealthAi } from '../../data/linkedHealthChain';
+import { saveMediaToVault } from '../../data/offlineVault';
 import {
   compressImageFile,
   addInjuryCase,
@@ -68,7 +69,15 @@ export default function ScannerModule({
     setResult(res);
     setLoading(false);
 
-    // If Minor Injury & citizen opted to share, send real anonymized case to Student & Doctor queue
+    if (imageUrl) {
+      await saveMediaToVault({
+        healthId: snapshot.healthId,
+        kind: `scanner-${scanType.toLowerCase().replace(/\s+/g, '-')}`,
+        title: scanText.trim() || `${scanType} Scan`,
+        dataUrl: imageUrl
+      });
+    }
+
     if (scanType === 'Minor Injury' && shareToCareTeam) {
       const dept = detectDepartment([scanType], scanText);
       const newCase = {
@@ -114,7 +123,6 @@ export default function ScannerModule({
           <span>{snapshot.contextBadge}</span>
         </div>
 
-        {/* 1-Click Sample Demo Scans for Judges / Laptops */}
         <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
           {DEMO_SCANS.map((demo) => (
             <button

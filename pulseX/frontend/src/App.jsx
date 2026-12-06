@@ -295,7 +295,7 @@ export default function App() {
               onOpenSOS={() => setSosModalOpen(true)}
             />
 
-            <HackathonDemoBar />
+            
 
             <div style={{ padding: '0 1.25rem' }}>
               <div className="aarogya-session-bar">

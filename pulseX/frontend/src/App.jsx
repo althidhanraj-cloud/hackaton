@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { MotionConfig } from 'framer-motion';
+import CitizenHomeHub from './components/CitizenHomeHub';
 import {
   Bot,
   Dumbbell,
@@ -348,7 +349,13 @@ export default function App() {
 
             {/* ROLE-LOCKED VIEWS (RoleGate Removed — Log Out to Switch Accounts) */}
             {role === 'citizen' && activeTab === 'home' && (
-              <HomePage setActiveTab={setActiveTab} theme={theme} reducedMotion={reducedMotion} />
+              <CitizenHomeHub
+                user={currentUser}
+                language={language}
+                onOpenSOS={() => setSosModalOpen(true)}
+                onToggleLanguagePicker={() => setShowLangPicker((prev) => !prev)}
+                onRefreshNotifCount={refreshNotifCount}
+              />
             )}
             {role === 'citizen' && activeTab === 'care' && (
               <CareVitalsPage reducedMotion={reducedMotion} onOpenSOS={() => setSosModalOpen(true)} />

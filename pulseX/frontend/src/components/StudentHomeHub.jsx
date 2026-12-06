@@ -10,8 +10,7 @@ import {
   GraduationCap,
   Newspaper,
   ArrowLeft,
-  ShieldCheck,
-  Grid
+  ShieldCheck
 } from 'lucide-react';
 import { getLanguageByCode } from '../data/indianLanguages';
 import {
@@ -26,19 +25,19 @@ import {
 } from '../modules/student/StudentHubModules';
 import FeedbackSupportModule from '../modules/citizen/FeedbackSupportModule';
 
-const CORE_TILES = [
-  { id: 'cases', label: 'Injury Cases', sub: 'Case Queue', icon: ClipboardList, bg: '#dbeafe', fg: '#1d4ed8' },
-  { id: 'inspector', label: 'ID Lookup', sub: 'Read-Only', icon: Search, bg: '#dcfce7', fg: '#047857' },
-  { id: 'doubt-ai', label: 'Study AI', sub: 'Doubts & Quiz', icon: Bot, bg: '#d1fae5', fg: '#059669' },
-  { id: 'logbook', label: 'Case Log', sub: 'Doctor Notes', icon: Award, bg: '#fef3c7', fg: '#b45309' },
-  { id: 'triage-drill', label: 'Triage Drill', sub: 'Red / Yellow', icon: AlertTriangle, bg: '#fee2e2', fg: '#dc2626' }
+const STUDENT_CORE = [
+  { id: 'cases', title: 'Injury Cases', icon: ClipboardList },
+  { id: 'inspector', title: 'ID Inspector', icon: Search },
+  { id: 'doubt-ai', title: 'Study AI', icon: Bot },
+  { id: 'logbook', title: 'Case Logbook', icon: Award },
+  { id: 'triage-drill', title: 'Triage Drill', icon: AlertTriangle }
 ];
 
-const EXTRA_TILES = [
-  { id: 'phrases', label: 'Phrases', sub: 'Local Words', icon: Languages, bg: '#ccfbf1', fg: '#0f766e' },
-  { id: 'lab-guide', label: 'Lab Guide', sub: 'Ranges & Tips', icon: BookOpen, bg: '#ede9fe', fg: '#6d28d9' },
-  { id: 'desk', label: 'Student Desk', sub: 'Citizen Q&A', icon: GraduationCap, bg: '#e0f2fe', fg: '#0284c7' },
-  { id: 'news-feedback', label: 'News & Help', sub: 'Alerts & App', icon: Newspaper, bg: '#ffedd5', fg: '#c2410c' }
+const STUDENT_EXTRA = [
+  { id: 'phrases', title: 'Phrase Helper', icon: Languages },
+  { id: 'lab-guide', title: 'Lab Guide', icon: BookOpen },
+  { id: 'desk', title: 'Student Desk', icon: GraduationCap },
+  { id: 'news-feedback', title: 'News & Feedback', icon: Newspaper }
 ];
 
 export default function StudentHomeHub({
@@ -50,77 +49,62 @@ export default function StudentHomeHub({
   onRefreshNotifCount
 }) {
   const [activeModule, setActiveModule] = useState(null);
-  const [showMore, setShowMore] = useState(false);
   const languageObj = getLanguageByCode(language);
   const myDept = user?.profile?.specialty || 'General Medicine';
 
-  const renderTile = (tile) => {
+  const renderIconTile = (tile) => {
     const Icon = tile.icon;
     return (
       <button
         key={tile.id}
         type="button"
-        className="rural-tile"
+        className="icon-tile"
         onClick={() => {
           setActiveModule(tile.id);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
       >
-        <span className="rural-icon-badge" style={{ background: tile.bg, color: tile.fg }}>
-          <Icon size={26} strokeWidth={2.3} />
+        <span className="icon-tile-badge">
+          <Icon size={24} />
         </span>
-        <span className="rural-tile-label">{tile.label}</span>
-        <span className="rural-tile-sub">{tile.sub}</span>
+        <strong style={{ fontSize: '0.9rem' }}>{tile.title}</strong>
       </button>
     );
   };
 
   return (
-    <div className="main-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      <div className="bento-card" style={{ padding: '0.9rem 1.1rem', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.65rem', alignItems: 'center' }}>
+    <div className="main-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+      <div className="bento-card" style={{ padding: '1rem 1.25rem', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
         <div>
           <span className="aarogya-pill">
             <ShieldCheck size={13} /> {myDept} · Student
           </span>
           <h2 style={{ fontSize: '1.15rem', marginTop: '0.35rem' }}>
-            {user?.name}
+            {user?.name} — {user?.profile?.college || 'Medical Student Hub'}
           </h2>
-          <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-            {user?.profile?.college || 'Medical College'} · Practice Only
-          </p>
         </div>
 
         <button type="button" className="btn-pill-ghost" onClick={onOpenClassicWorld}>
-          Classic View
+          Open Classic Student World
         </button>
       </div>
 
       {!activeModule ? (
         <>
-          <div className="rural-icon-grid">
-            {CORE_TILES.map(renderTile)}
+          <div>
+            <h3 style={{ marginBottom: '0.65rem', fontSize: '1rem' }}>Core Features</h3>
+            <div className="icon-tile-grid">{STUDENT_CORE.map(renderIconTile)}</div>
           </div>
 
-          <button
-            type="button"
-            className="btn-pill-ghost"
-            style={{ width: '100%', minHeight: 50 }}
-            onClick={() => setShowMore((prev) => !prev)}
-          >
-            <Grid size={18} color="var(--accent)" />
-            {showMore ? 'Hide More Tools (4)' : 'More Field Tools (4)'}
-          </button>
-
-          {showMore && (
-            <div className="rural-icon-grid">
-              {EXTRA_TILES.map(renderTile)}
-            </div>
-          )}
+          <div>
+            <h3 style={{ marginBottom: '0.65rem', fontSize: '1rem' }}>More Tools</h3>
+            <div className="icon-tile-grid">{STUDENT_EXTRA.map(renderIconTile)}</div>
+          </div>
         </>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
           <button type="button" className="btn-pill-ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setActiveModule(null)}>
-            <ArrowLeft size={16} /> Hub Icons
+            <ArrowLeft size={16} /> Back to Student Hub
           </button>
 
           {activeModule === 'cases' && <StudentCaseQueueModule user={user} onDataChanged={onRefreshNotifCount} />}
@@ -138,9 +122,8 @@ export default function StudentHomeHub({
                   <h4 style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                     <Newspaper size={18} color="var(--accent)" /> Live Medical & Accident News
                   </h4>
-                  <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Real-time filtered health & emergency alerts.</p>
                 </div>
-                <button type="button" className="btn-pill-primary" onClick={onOpenNews}>Open News</button>
+                <button type="button" className="btn-pill-primary" onClick={onOpenNews}>Open Live News</button>
               </div>
               <FeedbackSupportModule user={user} onDataChanged={onRefreshNotifCount} />
             </div>

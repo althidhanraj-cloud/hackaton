@@ -17,8 +17,7 @@ import {
   Languages,
   MessageSquare,
   ArrowLeft,
-  ShieldCheck,
-  Grid
+  ShieldCheck
 } from 'lucide-react';
 import { getFamilyProfiles, getLinkedPatientSnapshot } from '../data/linkedHealthChain';
 import { getLanguageByCode } from '../data/indianLanguages';
@@ -41,27 +40,26 @@ const AddictionSupportModule = lazy(() => import('../modules/citizen/AddictionSu
 const LanguageChangeModule = lazy(() => import('../modules/citizen/LanguageChangeModule'));
 const FeedbackSupportModule = lazy(() => import('../modules/citizen/FeedbackSupportModule'));
 
-/* Icon-first daily tiles: short labels + vivid icon colors for fast visual memory */
-const QUICK_TILES = [
-  { id: 'emergency', label: '108 SOS', sub: 'Emergency', icon: PhoneCall, bg: '#fee2e2', fg: '#dc2626', urgent: true },
-  { id: 'health-table', label: 'BP & Sugar', sub: 'Vitals Log', icon: Activity, bg: '#dcfce7', fg: '#047857' },
-  { id: 'reminders', label: 'Medicines', sub: 'Reminders', icon: Bell, bg: '#fef3c7', fg: '#b45309' },
-  { id: 'scanner', label: 'Scan Cut / Lab', sub: 'Photo AI', icon: ScanLine, bg: '#e0f2fe', fg: '#0284c7' },
-  { id: 'ai-helper', label: 'Ask AI', sub: 'Health Chat', icon: Bot, bg: '#d1fae5', fg: '#059669' },
-  { id: 'doctor-consult', label: 'Doctor', sub: 'PHC Visit', icon: Stethoscope, bg: '#ede9fe', fg: '#6d28d9' },
-  { id: 'reports', label: 'Reports', sub: 'Records', icon: FileText, bg: '#ffedd5', fg: '#c2410c' },
-  { id: 'my-family', label: 'My Family', sub: 'Health IDs', icon: Users, bg: '#e0e7ff', fg: '#3730a3' }
+const CORE_TILES = [
+  { id: 'emergency', title: '108 Emergency', icon: PhoneCall },
+  { id: 'ai-helper', title: 'AI Helper', icon: Bot },
+  { id: 'health-table', title: 'Health Table', icon: Activity },
+  { id: 'scanner', title: 'Scan Cut / Lab', icon: ScanLine },
+  { id: 'doctor-consult', title: 'Doctor Consult', icon: Stethoscope },
+  { id: 'reminders', title: 'Reminders', icon: Bell },
+  { id: 'reports', title: 'Medical Reports', icon: FileText },
+  { id: 'my-family', title: 'My Family', icon: Users }
 ];
 
-const MORE_TILES = [
-  { id: 'special-care', label: 'ICU / Elder Care', sub: 'Oxygen & Bed', icon: Heart, bg: '#ffe4e6', fg: '#be123c' },
-  { id: 'medi-mart', label: 'Medi Mart', sub: 'Safe Kits', icon: ShoppingBag, bg: '#fef9c3', fg: '#a16207' },
-  { id: 'student-support', label: 'Student Desk', sub: 'Study Doubts', icon: GraduationCap, bg: '#dbeafe', fg: '#1d4ed8' },
-  { id: 'need-support', label: 'Need Help', sub: 'Blood / Ride', icon: HelpCircle, bg: '#fce7f3', fg: '#be185d' },
-  { id: 'give-support', label: 'Give Help', sub: 'Volunteer', icon: PlusCircle, bg: '#dcfce7', fg: '#15803d' },
-  { id: 'addiction-support', label: 'Private Habit', sub: '14416 Help', icon: Lock, bg: '#f1f5f9', fg: '#334155' },
-  { id: 'language-change', label: 'Language', sub: '22 Languages', icon: Languages, bg: '#ccfbf1', fg: '#0f766e' },
-  { id: 'feedback', label: 'Feedback', sub: 'Support', icon: MessageSquare, bg: '#f3e8ff', fg: '#7e22ce' }
+const EXTRA_TILES = [
+  { id: 'special-care', title: 'ICU Care', icon: Heart },
+  { id: 'medi-mart', title: 'Medi Mart', icon: ShoppingBag },
+  { id: 'student-support', title: 'Student Support', icon: GraduationCap },
+  { id: 'need-support', title: 'Need Support', icon: HelpCircle },
+  { id: 'give-support', title: 'Give Support', icon: PlusCircle },
+  { id: 'addiction-support', title: 'Addiction Care', icon: Lock },
+  { id: 'language-change', title: '22 Languages', icon: Languages },
+  { id: 'feedback', title: 'Feedback', icon: MessageSquare }
 ];
 
 export default function CitizenHomeHub({
@@ -73,7 +71,6 @@ export default function CitizenHomeHub({
   onRefreshNotifCount
 }) {
   const [activeModule, setActiveModule] = useState(null);
-  const [showMore, setShowMore] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
   const [activeHealthId, setActiveHealthId] = useState(user?.healthId || 'AAR-1001');
 
@@ -97,46 +94,44 @@ export default function CitizenHomeHub({
     onRefreshNotifCount?.();
   };
 
-  const renderTile = (tile) => {
+  const renderIconTile = (tile) => {
     const Icon = tile.icon;
     return (
       <button
         key={tile.id}
         type="button"
-        className={`rural-tile ${tile.urgent ? 'urgent' : ''}`}
+        className="icon-tile"
         onClick={() => {
           setActiveModule(tile.id);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
       >
-        <span className="rural-icon-badge" style={{ background: tile.bg, color: tile.fg }}>
-          <Icon size={26} strokeWidth={2.3} />
+        <span className="icon-tile-badge">
+          <Icon size={24} />
         </span>
-        <span className="rural-tile-label">{tile.label}</span>
-        <span className="rural-tile-sub">{tile.sub}</span>
+        <strong style={{ fontSize: '0.9rem' }}>{tile.title}</strong>
       </button>
     );
   };
 
   return (
-    <div className="main-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      {/* COMPACT PATIENT & FAMILY SWITCHER */}
-      <div className="bento-card" style={{ padding: '0.9rem 1.1rem' }}>
+    <div className="main-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+      <div className="bento-card" style={{ padding: '1rem 1.25rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
             <span className="aarogya-pill">
-              <ShieldCheck size={13} /> {snapshot.healthId} · {languageObj.native}
+              <ShieldCheck size={13} /> {snapshot.healthId}
             </span>
             <h2 style={{ fontSize: '1.15rem', marginTop: '0.35rem' }}>
               {snapshot.name}
             </h2>
-            <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-              {snapshot.conditions.join(' · ') || 'General Care'}
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+              {snapshot.contextBadge}
             </p>
           </div>
 
-          <label className="aarogya-label" style={{ minWidth: 210 }}>
-            Patient Profile
+          <label className="aarogya-label" style={{ minWidth: 220 }}>
+            Active Family Member
             <select
               className="aarogya-input"
               value={activeHealthId}
@@ -154,25 +149,15 @@ export default function CitizenHomeHub({
 
       {!activeModule ? (
         <>
-          <div className="rural-icon-grid">
-            {QUICK_TILES.map(renderTile)}
+          <div>
+            <h3 style={{ marginBottom: '0.65rem', fontSize: '1rem' }}>Core Features</h3>
+            <div className="icon-tile-grid">{CORE_TILES.map(renderIconTile)}</div>
           </div>
 
-          <button
-            type="button"
-            className="btn-pill-ghost"
-            style={{ width: '100%', minHeight: 50 }}
-            onClick={() => setShowMore((prev) => !prev)}
-          >
-            <Grid size={18} color="var(--accent)" />
-            {showMore ? 'Hide More Tools (8)' : 'More Health & Community Tools (8)'}
-          </button>
-
-          {showMore && (
-            <div className="rural-icon-grid">
-              {MORE_TILES.map(renderTile)}
-            </div>
-          )}
+          <div>
+            <h3 style={{ marginBottom: '0.65rem', fontSize: '1rem' }}>More Features</h3>
+            <div className="icon-tile-grid">{EXTRA_TILES.map(renderIconTile)}</div>
+          </div>
         </>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
@@ -182,10 +167,10 @@ export default function CitizenHomeHub({
             style={{ alignSelf: 'flex-start' }}
             onClick={() => setActiveModule(null)}
           >
-            <ArrowLeft size={16} /> Home Icons
+            <ArrowLeft size={16} /> Back to All Features
           </button>
 
-          <Suspense fallback={<div className="bento-card">Loading...</div>}>
+          <Suspense fallback={<div className="bento-card">Loading module...</div>}>
             {activeModule === 'emergency' && (
               <EmergencySupportModule snapshot={snapshot} user={user} onOpenSOS={onOpenSOS} />
             )}

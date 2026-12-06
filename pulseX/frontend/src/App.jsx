@@ -295,8 +295,6 @@ export default function App() {
               onOpenSOS={() => setSosModalOpen(true)}
             />
 
-            
-
             <div style={{ padding: '0 1.25rem' }}>
               <div className="aarogya-session-bar">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
@@ -378,7 +376,6 @@ export default function App() {
               </div>
             )}
 
-            {/* CITIZEN ROLE VIEWS */}
             {role === 'citizen' && activeTab === 'home' && (
               <CitizenHomeHub
                 user={currentUser}
@@ -396,7 +393,6 @@ export default function App() {
               <AiVillagePage reducedMotion={reducedMotion} onOpenSOS={() => setSosModalOpen(true)} />
             )}
 
-            {/* STUDENT ROLE VIEWS */}
             {role === 'student' && !showClassicWorld && (
               <StudentHomeHub
                 user={currentUser}
@@ -418,7 +414,6 @@ export default function App() {
               </div>
             )}
 
-            {/* DOCTOR ROLE VIEWS */}
             {role === 'doctor' && !showClassicWorld && (
               <DoctorHomeHub
                 user={currentUser}

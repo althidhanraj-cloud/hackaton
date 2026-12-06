@@ -10,8 +10,7 @@ import {
   Megaphone,
   Award,
   ArrowLeft,
-  ShieldCheck,
-  Grid
+  ShieldCheck
 } from 'lucide-react';
 import { getLanguageByCode } from '../data/indianLanguages';
 import {
@@ -27,19 +26,19 @@ import {
 } from '../modules/doctor/DoctorHubModules';
 import FeedbackSupportModule from '../modules/citizen/FeedbackSupportModule';
 
-const CORE_TILES = [
-  { id: 'asha-triage', label: 'ASHA Triage', sub: 'Red / Yellow', icon: Activity, bg: '#fee2e2', fg: '#dc2626', urgent: true },
-  { id: 'full-chart', label: 'Patient Chart', sub: 'Health ID', icon: Search, bg: '#dcfce7', fg: '#047857' },
-  { id: 'approvals', label: 'Approvals', sub: 'Student Cases', icon: CheckCircle2, bg: '#dbeafe', fg: '#1d4ed8' },
-  { id: 'copilot', label: 'Co-Pilot AI', sub: 'Notes & Care', icon: Bot, bg: '#d1fae5', fg: '#059669' },
-  { id: 'referral', label: '108 Referral', sub: 'CHC / Ward', icon: PhoneCall, bg: '#fef3c7', fg: '#b45309' }
+const DOCTOR_CORE = [
+  { id: 'asha-triage', title: 'ASHA Triage', icon: Activity },
+  { id: 'full-chart', title: 'Full Chart', icon: Search },
+  { id: 'approvals', title: 'Approvals', icon: CheckCircle2 },
+  { id: 'copilot', title: 'Co-Pilot AI', icon: Bot },
+  { id: 'referral', title: '108 Referral', icon: PhoneCall }
 ];
 
-const EXTRA_TILES = [
-  { id: 'icu-monitor', label: 'ICU Home Care', sub: 'Elder Logs', icon: Heart, bg: '#ffe4e6', fg: '#be123c' },
-  { id: 'packets', label: 'Packet Check', sub: 'OTC & Diet', icon: Package, bg: '#ede9fe', fg: '#6d28d9' },
-  { id: 'broadcast', label: 'PHC Alert', sub: 'Camp Notice', icon: Megaphone, bg: '#e0f2fe', fg: '#0284c7' },
-  { id: 'portfolio', label: 'Stats & Help', sub: 'Summary', icon: Award, bg: '#ffedd5', fg: '#c2410c' }
+const DOCTOR_EXTRA = [
+  { id: 'icu-monitor', title: 'ICU Monitor', icon: Heart },
+  { id: 'packets', title: 'Packet Check', icon: Package },
+  { id: 'broadcast', title: 'PHC Alert', icon: Megaphone },
+  { id: 'portfolio', title: 'Portfolio & Help', icon: Award }
 ];
 
 export default function DoctorHomeHub({
@@ -52,77 +51,62 @@ export default function DoctorHomeHub({
   onRefreshNotifCount
 }) {
   const [activeModule, setActiveModule] = useState(null);
-  const [showMore, setShowMore] = useState(false);
   const languageObj = getLanguageByCode(language);
   const myDept = user?.profile?.specialty || 'General Medicine';
 
-  const renderTile = (tile) => {
+  const renderIconTile = (tile) => {
     const Icon = tile.icon;
     return (
       <button
         key={tile.id}
         type="button"
-        className={`rural-tile ${tile.urgent ? 'urgent' : ''}`}
+        className="icon-tile"
         onClick={() => {
           setActiveModule(tile.id);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
       >
-        <span className="rural-icon-badge" style={{ background: tile.bg, color: tile.fg }}>
-          <Icon size={26} strokeWidth={2.3} />
+        <span className="icon-tile-badge">
+          <Icon size={24} />
         </span>
-        <span className="rural-tile-label">{tile.label}</span>
-        <span className="rural-tile-sub">{tile.sub}</span>
+        <strong style={{ fontSize: '0.9rem' }}>{tile.title}</strong>
       </button>
     );
   };
 
   return (
-    <div className="main-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      <div className="bento-card" style={{ padding: '0.9rem 1.1rem', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.65rem', alignItems: 'center' }}>
+    <div className="main-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+      <div className="bento-card" style={{ padding: '1rem 1.25rem', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
         <div>
           <span className="aarogya-pill">
             <ShieldCheck size={13} /> {myDept} · Doctor
           </span>
           <h2 style={{ fontSize: '1.15rem', marginTop: '0.35rem' }}>
-            {user?.name}
+            {user?.name} — {user?.profile?.hospital || 'Primary Health Centre'}
           </h2>
-          <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-            {user?.profile?.hospital || 'Primary Health Centre'}
-          </p>
         </div>
 
         <button type="button" className="btn-pill-ghost" onClick={onOpenClassicWorld}>
-          Classic View
+          Open Classic Doctor World
         </button>
       </div>
 
       {!activeModule ? (
         <>
-          <div className="rural-icon-grid">
-            {CORE_TILES.map(renderTile)}
+          <div>
+            <h3 style={{ marginBottom: '0.65rem', fontSize: '1rem' }}>Core Features</h3>
+            <div className="icon-tile-grid">{DOCTOR_CORE.map(renderIconTile)}</div>
           </div>
 
-          <button
-            type="button"
-            className="btn-pill-ghost"
-            style={{ width: '100%', minHeight: 50 }}
-            onClick={() => setShowMore((prev) => !prev)}
-          >
-            <Grid size={18} color="var(--accent)" />
-            {showMore ? 'Hide More Tools (4)' : 'More PHC Tools (4)'}
-          </button>
-
-          {showMore && (
-            <div className="rural-icon-grid">
-              {EXTRA_TILES.map(renderTile)}
-            </div>
-          )}
+          <div>
+            <h3 style={{ marginBottom: '0.65rem', fontSize: '1rem' }}>More Tools</h3>
+            <div className="icon-tile-grid">{DOCTOR_EXTRA.map(renderIconTile)}</div>
+          </div>
         </>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
           <button type="button" className="btn-pill-ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setActiveModule(null)}>
-            <ArrowLeft size={16} /> Hub Icons
+            <ArrowLeft size={16} /> Back to Doctor Hub
           </button>
 
           {activeModule === 'asha-triage' && <DoctorAshaTriageModule onDataChanged={onRefreshNotifCount} />}

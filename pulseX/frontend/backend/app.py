@@ -114,7 +114,7 @@ def api_health():
     }), 200
 
 
-#SALTED PASSWORD AUTHENTICATION ENDPOINTS                  
+# SALTED PASSWORD AUTHENTICATION ENDPOINTS
 
 @app.route("/api/auth/signup", methods=["POST"])
 def auth_signup():
@@ -201,9 +201,9 @@ def auth_update_profile():
     return jsonify({"ok": True, "user": serialize_user_row(updated)}), 200
 
 
-#========================================================= */
-# NEWS, GEMINI AI & OFFLINE SYNC ENDPOINTS                  */
-# ========================================================= */
+# =========================================================
+# NEWS, GEMINI AI, FOOD SCANNER & OFFLINE SYNC ENDPOINTS
+# =========================================================
 @app.route("/api/news", methods=["GET"])
 def get_medical_news():
     force = request.args.get("refresh") == "1"
@@ -355,6 +355,77 @@ def ask_gemini_health_ai():
         return jsonify({"ok": True, "answer": answer_text, "model": gemini_model}), 200
     except Exception:
         return jsonify({"ok": False, "error": "Gemini API request failed"}), 200
+
+
+@app.route("/api/food-analyze", methods=["POST"])
+def analyze_food_dangers():
+    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+    gemini_model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+
+    body = request.get_json(silent=True) or {}
+    image_data_url = str(body.get("imageDataUrl") or "")
+    barcode_info = str(body.get("barcodeInfo") or "").strip()
+    health_conditions = body.get("healthConditions") or []
+    language = str(body.get("language") or "English")
+
+    if not GENAI_AVAILABLE or not gemini_key or "paste_your" in gemini_key:
+        return jsonify({
+            "ok": False,
+            "analysis": (
+                "⚠️ Offline Food Safety Check: Look out for high added sugar, excess salt, "
+                "refined maida, palm/trans fats, and synthetic additives. Keep portions moderate."
+            )
+        }), 200
+
+    system_prompt = (
+        "You are AAROGYA AI Food Nutrition & Danger Calculator for Indian households. "
+        f"Respond clearly in {language}. Do not give medical prescriptions; advise consulting a doctor when needed."
+    )
+
+    prompt_text = (
+        f"Family Member Health Conditions: {', '.join(health_conditions) if health_conditions else 'None reported'}\n"
+        f"Barcode / Item Details: {barcode_info or 'Analyze from provided food photo'}\n\n"
+        "Calculate and list:\n"
+        "1. **Food Item & Estimated Nutrition:** Calories, Sugar (g), Salt/Sodium (mg), Saturated/Trans Fat (g).\n"
+        "2. **Food Dangers & Red Flags:** High sugar, excess salt, palm oil, deep-frying oils, additives, or allergens.\n"
+        "3. **Condition Risk Warning:** Specific risks for Diabetes, High BP, Heart, Acidity, or Kidney conditions.\n"
+        "4. **Healthier Swap:** One practical Indian alternative."
+    )
+
+    contents = [prompt_text]
+    if image_data_url.startswith("data:image/"):
+        try:
+            header, b64_data = image_data_url.split(",", 1)
+            mime_type = header.split(";")[0].replace("data:", "")
+            img_bytes = base64.b64decode(b64_data)
+            contents.append(types.Part.from_bytes(data=img_bytes, mime_type=mime_type))
+        except Exception:
+            pass
+
+    try:
+        client = genai.Client(api_key=gemini_key)
+        response = client.models.generate_content(
+            model=gemini_model,
+            contents=contents,
+            config=types.GenerateContentConfig(
+                system_instruction=system_prompt,
+                temperature=0.3,
+                max_output_tokens=600
+            )
+        )
+        answer_text = (response.text or "").strip()
+        return jsonify({
+            "ok": True,
+            "analysis": answer_text or "Could not calculate nutrition details from this input."
+        }), 200
+    except Exception:
+        return jsonify({
+            "ok": False,
+            "analysis": (
+                "⚠️ Could not reach AI food calculator right now. Check for excess sugar, salt, "
+                "and deep-fried/trans fats before consuming."
+            )
+        }), 200
 
 
 @app.route("/api/sync", methods=["POST"])

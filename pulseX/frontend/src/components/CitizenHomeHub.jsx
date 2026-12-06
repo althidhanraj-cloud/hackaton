@@ -5,6 +5,7 @@ import {
   Bot,
   Activity,
   ScanLine,
+  ScanBarcode,
   Stethoscope,
   Bell,
   FileText,
@@ -27,6 +28,7 @@ const EmergencySupportModule = lazy(() => import('../modules/citizen/EmergencySu
 const AiHelperModule = lazy(() => import('../modules/citizen/AiHelperModule'));
 const HealthTableModule = lazy(() => import('../modules/citizen/HealthTableModule'));
 const ScannerModule = lazy(() => import('../modules/citizen/ScannerModule'));
+const FoodScannerModule = lazy(() => import('../modules/citizen/FoodScannerModule'));
 const DoctorConsultModule = lazy(() => import('../modules/citizen/DoctorConsultModule'));
 const SetReminderModule = lazy(() => import('../modules/citizen/SetReminderModule'));
 const MedicalReportsModule = lazy(() => import('../modules/citizen/MedicalReportsModule'));
@@ -46,6 +48,7 @@ const CORE_TILES = [
   { id: 'ai-helper', title: 'AI Helper', desc: 'Ask health questions in your language.', icon: Bot },
   { id: 'health-table', title: 'Health Table', desc: 'Log daily BP, sugar & body vitals.', icon: Activity },
   { id: 'scanner', title: 'Scan Cut / Lab', desc: 'Photo AI check for minor cuts & reports.', icon: ScanLine },
+  { id: 'food-scanner', title: 'Food Barcode & AI', desc: 'Scan food barcode or photo for health dangers.', icon: ScanBarcode },
   { id: 'doctor-consult', title: 'Doctor Consult', desc: 'Request PHC doctor tele-review.', icon: Stethoscope },
   { id: 'reminders', title: 'Reminders', desc: 'Daily pill & checkup time alerts.', icon: Bell },
   { id: 'reports', title: 'Medical Reports', desc: 'Store prescriptions & lab records.', icon: FileText },
@@ -156,7 +159,15 @@ export default function CitizenHomeHub({
   return (
     <div className="main-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
       <div className="bento-card" style={{ padding: '1rem 1.25rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.9rem' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '0.9rem'
+          }}
+        >
           <div>
             <span className="aarogya-pill">
               <ShieldCheck size={13} /> {snapshot.healthId}
@@ -236,6 +247,9 @@ export default function CitizenHomeHub({
                 languageObj={languageObj}
                 onDataChanged={bumpRefresh}
               />
+            )}
+            {activeModule === 'food-scanner' && (
+              <FoodScannerModule snapshot={snapshot} languageObj={languageObj} />
             )}
             {activeModule === 'doctor-consult' && (
               <DoctorConsultModule snapshot={snapshot} onDataChanged={bumpRefresh} />

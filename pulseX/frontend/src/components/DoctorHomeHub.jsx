@@ -10,7 +10,8 @@ import {
   Megaphone,
   Award,
   ArrowLeft,
-  ShieldCheck
+  ShieldCheck,
+  Grid
 } from 'lucide-react';
 import { getLanguageByCode } from '../data/indianLanguages';
 import {
@@ -26,19 +27,19 @@ import {
 } from '../modules/doctor/DoctorHubModules';
 import FeedbackSupportModule from '../modules/citizen/FeedbackSupportModule';
 
-const DOCTOR_CORE = [
-  { id: 'asha-triage', title: 'Traffic-Light Triage & ASHA Sync', desc: 'Auto-sorts village vitals into Red (urgent), Yellow (PHC) & Green.', icon: Activity },
-  { id: 'full-chart', title: 'Citizen Health ID Full Chart', desc: 'Read separated Conditions, Vitals, Reports & post Clinical Remarks.', icon: Search },
-  { id: 'approvals', title: 'Student & Injury Approval Queue', desc: '1-click Approve or Request Revision on student cases & consults.', icon: CheckCircle2 },
-  { id: 'copilot', title: 'Clinical Co-Pilot AI', desc: 'Summarize long histories & draft Telugu/Hindi patient counseling notes.', icon: Bot },
-  { id: 'referral', title: '108 / Higher-Centre Referral Card', desc: 'Generate structured referral handoff summary for CHC/District hospitals.', icon: PhoneCall }
+const CORE_TILES = [
+  { id: 'asha-triage', label: 'ASHA Triage', sub: 'Red / Yellow', icon: Activity, bg: '#fee2e2', fg: '#dc2626', urgent: true },
+  { id: 'full-chart', label: 'Patient Chart', sub: 'Health ID', icon: Search, bg: '#dcfce7', fg: '#047857' },
+  { id: 'approvals', label: 'Approvals', sub: 'Student Cases', icon: CheckCircle2, bg: '#dbeafe', fg: '#1d4ed8' },
+  { id: 'copilot', label: 'Co-Pilot AI', sub: 'Notes & Care', icon: Bot, bg: '#d1fae5', fg: '#059669' },
+  { id: 'referral', label: '108 Referral', sub: 'CHC / Ward', icon: PhoneCall, bg: '#fef3c7', fg: '#b45309' }
 ];
 
-const DOCTOR_EXTRA = [
-  { id: 'icu-monitor', title: 'Special Care (Post-ICU) Monitor', desc: 'Inspect home-care SpO₂ & fever logs submitted by elder caregivers.', icon: Heart },
-  { id: 'packets', title: 'Village Packet & OTC Checker', desc: 'Quick sodium/sugar/NSAID safety lookup for common rural packets.', icon: Package },
-  { id: 'broadcast', title: 'PHC Camp & Alert Broadcaster', desc: 'Push verified health camps & dengue advisories to Citizen News.', icon: Megaphone },
-  { id: 'portfolio', title: 'Doctor Portfolio & Feedback', desc: 'Track department approvals & submit platform feedback.', icon: Award }
+const EXTRA_TILES = [
+  { id: 'icu-monitor', label: 'ICU Home Care', sub: 'Elder Logs', icon: Heart, bg: '#ffe4e6', fg: '#be123c' },
+  { id: 'packets', label: 'Packet Check', sub: 'OTC & Diet', icon: Package, bg: '#ede9fe', fg: '#6d28d9' },
+  { id: 'broadcast', label: 'PHC Alert', sub: 'Camp Notice', icon: Megaphone, bg: '#e0f2fe', fg: '#0284c7' },
+  { id: 'portfolio', label: 'Stats & Help', sub: 'Summary', icon: Award, bg: '#ffedd5', fg: '#c2410c' }
 ];
 
 export default function DoctorHomeHub({
@@ -51,83 +52,77 @@ export default function DoctorHomeHub({
   onRefreshNotifCount
 }) {
   const [activeModule, setActiveModule] = useState(null);
+  const [showMore, setShowMore] = useState(false);
   const languageObj = getLanguageByCode(language);
   const myDept = user?.profile?.specialty || 'General Medicine';
 
+  const renderTile = (tile) => {
+    const Icon = tile.icon;
+    return (
+      <button
+        key={tile.id}
+        type="button"
+        className={`rural-tile ${tile.urgent ? 'urgent' : ''}`}
+        onClick={() => {
+          setActiveModule(tile.id);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      >
+        <span className="rural-icon-badge" style={{ background: tile.bg, color: tile.fg }}>
+          <Icon size={26} strokeWidth={2.3} />
+        </span>
+        <span className="rural-tile-label">{tile.label}</span>
+        <span className="rural-tile-sub">{tile.sub}</span>
+      </button>
+    );
+  };
+
   return (
-    <div className="main-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      <div className="bento-card" style={{ padding: '1.1rem 1.35rem', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
+    <div className="main-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <div className="bento-card" style={{ padding: '0.9rem 1.1rem', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.65rem', alignItems: 'center' }}>
         <div>
           <span className="aarogya-pill">
-            <ShieldCheck size={13} /> Doctor Portal · {myDept} · Demo Verified
+            <ShieldCheck size={13} /> {myDept} · Doctor
           </span>
-          <h2 style={{ fontSize: '1.2rem', marginTop: '0.45rem' }}>
-            {user?.name} — {user?.profile?.hospital || 'Primary Health Centre'}
+          <h2 style={{ fontSize: '1.15rem', marginTop: '0.35rem' }}>
+            {user?.name}
           </h2>
-          <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-            Designed for fast rural triage, student oversight & zero documentation clutter.
+          <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+            {user?.profile?.hospital || 'Primary Health Centre'}
           </p>
         </div>
 
         <button type="button" className="btn-pill-ghost" onClick={onOpenClassicWorld}>
-          Open Classic Doctor World
+          Classic View
         </button>
       </div>
 
       {!activeModule ? (
         <>
-          <div>
-            <h3 style={{ marginBottom: '0.75rem', fontSize: '1.08rem' }}>Core Clinical & Triage Features (5)</h3>
-            <div className="bento-3-col">
-              {DOCTOR_CORE.map((tile) => {
-                const Icon = tile.icon;
-                return (
-                  <button
-                    key={tile.id}
-                    type="button"
-                    className="bento-card"
-                    onClick={() => setActiveModule(tile.id)}
-                    style={{ textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '0.45rem', color: 'inherit' }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <Icon size={20} color="var(--accent)" />
-                      <strong style={{ fontSize: '0.96rem' }}>{tile.title}</strong>
-                    </div>
-                    <p style={{ fontSize: '0.83rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>{tile.desc}</p>
-                  </button>
-                );
-              })}
-            </div>
+          <div className="rural-icon-grid">
+            {CORE_TILES.map(renderTile)}
           </div>
 
-          <div>
-            <h3 style={{ marginBottom: '0.75rem', fontSize: '1.08rem' }}>Extra PHC & Community Tools (4)</h3>
-            <div className="bento-2-col">
-              {DOCTOR_EXTRA.map((tile) => {
-                const Icon = tile.icon;
-                return (
-                  <button
-                    key={tile.id}
-                    type="button"
-                    className="bento-card"
-                    onClick={() => setActiveModule(tile.id)}
-                    style={{ textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '0.45rem', color: 'inherit' }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <Icon size={19} color="var(--accent-2)" />
-                      <strong style={{ fontSize: '0.95rem' }}>{tile.title}</strong>
-                    </div>
-                    <p style={{ fontSize: '0.83rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>{tile.desc}</p>
-                  </button>
-                );
-              })}
+          <button
+            type="button"
+            className="btn-pill-ghost"
+            style={{ width: '100%', minHeight: 50 }}
+            onClick={() => setShowMore((prev) => !prev)}
+          >
+            <Grid size={18} color="var(--accent)" />
+            {showMore ? 'Hide More Tools (4)' : 'More PHC Tools (4)'}
+          </button>
+
+          {showMore && (
+            <div className="rural-icon-grid">
+              {EXTRA_TILES.map(renderTile)}
             </div>
-          </div>
+          )}
         </>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
           <button type="button" className="btn-pill-ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setActiveModule(null)}>
-            <ArrowLeft size={16} /> Back to Doctor Hub
+            <ArrowLeft size={16} /> Hub Icons
           </button>
 
           {activeModule === 'asha-triage' && <DoctorAshaTriageModule onDataChanged={onRefreshNotifCount} />}

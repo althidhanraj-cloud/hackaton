@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import IdBarcode from './IdBarcode';
 import {
   ClipboardList,
   Search,
@@ -86,6 +87,10 @@ export default function StudentHomeHub({
   const [activeModule, setActiveModule] = useState(null);
   const languageObj = getLanguageByCode(language);
   const myDept = user?.profile?.specialty || 'General Medicine';
+  const studentIdValue =
+    user?.studentId ||
+    user?.healthId ||
+    `STU-${(user?.name || 'MBBS').replace(/[^A-Za-z0-9]/g, '').slice(0, 5).toUpperCase()}-2026`;
 
   const renderCard = (tile) => {
     const Icon = tile.icon;
@@ -112,7 +117,7 @@ export default function StudentHomeHub({
 
   return (
     <div className="main-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
-      <div className="bento-card" style={{ padding: '1rem 1.25rem', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
+      <div className="bento-card" style={{ padding: '1rem 1.25rem', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.9rem', alignItems: 'center' }}>
         <div>
           <span className="aarogya-pill">
             <ShieldCheck size={13} /> {myDept} · Student
@@ -120,11 +125,18 @@ export default function StudentHomeHub({
           <h2 style={{ fontSize: '1.18rem', marginTop: '0.35rem' }}>
             {user?.name} — {user?.profile?.college || 'Medical Student Hub'}
           </h2>
+          <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+            {user?.profile?.courseYear || 'Medical Trainee'} · ID: {studentIdValue}
+          </p>
         </div>
 
-        <button type="button" className="btn-pill-ghost" onClick={onOpenClassicWorld}>
-          Open Classic Student World
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
+          <IdBarcode value={studentIdValue} label="Medical Student Barcode" />
+
+          <button type="button" className="btn-pill-ghost" onClick={onOpenClassicWorld}>
+            Open Classic Student World
+          </button>
+        </div>
       </div>
 
       {!activeModule ? (

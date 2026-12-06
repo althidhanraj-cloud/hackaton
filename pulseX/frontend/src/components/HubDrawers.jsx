@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import IdBarcode from './IdBarcode';
 import {
   X,
   Newspaper,
@@ -127,7 +128,6 @@ function NewsPanel({ user, onClose, onOpenSOS, onRefreshNotifCount }) {
 
   useEffect(() => {
     loadLiveNews(false);
-    // Automatically refresh from secure backend every 10 minutes while News is open
     const timer = setInterval(() => {
       loadLiveNews(true);
     }, 10 * 60 * 1000);
@@ -137,7 +137,6 @@ function NewsPanel({ user, onClose, onOpenSOS, onRefreshNotifCount }) {
   const handlePublishAlert = (e) => {
     e.preventDefault();
     setPostError('');
-    // Verify before uploading that the alert is medical, health, or accident related
     const combined = `${postType} ${postTitle} ${postNeed}`;
     if (!isWebsiteRelatedNews(combined, postNeed)) {
       setPostError(
@@ -277,7 +276,6 @@ function NewsPanel({ user, onClose, onOpenSOS, onRefreshNotifCount }) {
       )}
 
       <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.75rem', flex: 1 }}>
-        {/* COMMUNITY NEARBY ACCIDENT & LOCAL MEDICAL ALERTS */}
         <h4 style={{ fontSize: '0.88rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
           Nearby Community Alerts ({localAlerts.length})
         </h4>
@@ -340,7 +338,6 @@ function NewsPanel({ user, onClose, onOpenSOS, onRefreshNotifCount }) {
           </div>
         ))}
 
-        {/* LIVE FILTERED INDIAN MEDICAL NEWS */}
         <div
           style={{
             display: 'flex',
@@ -494,31 +491,31 @@ function ProfileHubPanel({
 }) {
   const [copiedId, setCopiedId] = useState(false);
 
-  // Citizen health problem editor
   const genderChips = getHealthChipsForGender(user?.gender);
   const [selectedChips, setSelectedChips] = useState(user?.profile?.healthProblems || []);
   const [writtenProblem, setWrittenProblem] = useState(user?.profile?.writtenProblem || '');
   const [saveBanner, setSaveBanner] = useState('');
 
-  // Citizen Minor Injury photo upload -> AI First Aid -> Real Data for Student & Doctor
   const [injuryType, setInjuryType] = useState('Minor Cut / Scrape');
   const [injuryDesc, setInjuryDesc] = useState('');
   const [injuryImg, setInjuryImg] = useState('');
   const [latestAiTriage, setLatestAiTriage] = useState('');
   const [injuryCases, setInjuryCases] = useState(() => getInjuryCases());
 
-  // Doctor & Student: Citizen Health ID lookup + Department filter
   const [lookupId, setLookupId] = useState('');
   const [foundCitizen, setFoundCitizen] = useState(null);
   const [lookupError, setLookupError] = useState('');
   const [docRemarkInput, setDocRemarkInput] = useState('');
-  const [deptFilterMode, setDeptFilterMode] = useState('mine'); // 'mine' | 'all'
+  const [deptFilterMode, setDeptFilterMode] = useState('mine');
 
-  // Student analysis & Doctor approval inputs per injury case
   const [analysisDrafts, setAnalysisDrafts] = useState({});
   const [docInjuryDrafts, setDocInjuryDrafts] = useState({});
 
   const myDept = user?.profile?.specialty || 'General Medicine';
+  const studentIdValue =
+    user?.studentId ||
+    user?.healthId ||
+    `STU-${(user?.name || 'MBBS').replace(/[^A-Za-z0-9]/g, '').slice(0, 5).toUpperCase()}-2026`;
   const allCitizens = getSavedUsers().filter((u) => u.role === 'citizen');
 
   const toggleChip = (label) => {
@@ -706,12 +703,8 @@ function ProfileHubPanel({
       </div>
 
       <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1rem', flex: 1 }}>
-        {/* ===================================================== */}
-        {/* CITIZEN PROFILE VIEW                                  */}
-        {/* ===================================================== */}
         {role === 'citizen' && (
           <>
-            {/* CITIZEN HEALTH ID CARD */}
             <div
               style={{
                 padding: '1rem',
@@ -735,22 +728,24 @@ function ProfileHubPanel({
                   {user.profile?.bmi || '--'} ({user.profile?.bmiLabel || 'Tracked'})
                 </div>
               </div>
-              <button
-                type="button"
-                className="btn-pill-ghost"
-                style={{ background: '#ffffff', color: '#0f172a' }}
-                onClick={() => {
-                  navigator.clipboard?.writeText(user.healthId);
-                  setCopiedId(true);
-                  setTimeout(() => setCopiedId(false), 2000);
-                }}
-              >
-                {copiedId ? <Check size={14} /> : <Copy size={14} />}
-                {copiedId ? 'Copied!' : 'Copy Health ID'}
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+                <IdBarcode value={user.healthId} label="Citizen Health ID" />
+                <button
+                  type="button"
+                  className="btn-pill-ghost"
+                  style={{ background: '#ffffff', color: '#0f172a' }}
+                  onClick={() => {
+                    navigator.clipboard?.writeText(user.healthId);
+                    setCopiedId(true);
+                    setTimeout(() => setCopiedId(false), 2000);
+                  }}
+                >
+                  {copiedId ? <Check size={14} /> : <Copy size={14} />}
+                  {copiedId ? 'Copied!' : 'Copy Health ID'}
+                </button>
+              </div>
             </div>
 
-            {/* FAST INDIAN HEALTH CHIPS + WRITTEN PROBLEM BOX */}
             <form
               onSubmit={handleSaveCitizenRecord}
               style={{
@@ -813,7 +808,6 @@ function ProfileHubPanel({
               )}
             </form>
 
-            {/* MINOR INJURY PHOTO UPLOAD -> AI FIRST AID -> REAL STUDENT/DOCTOR DATA */}
             <form
               onSubmit={handleUploadMinorInjury}
               style={{
@@ -893,7 +887,6 @@ function ProfileHubPanel({
               )}
             </form>
 
-            {/* DOCTOR REMARKS RECEIVED */}
             {(user.profile?.doctorRemarks || []).length > 0 && (
               <div
                 style={{
@@ -918,12 +911,37 @@ function ProfileHubPanel({
           </>
         )}
 
-        {/* ===================================================== */}
-        {/* STUDENT & DOCTOR PROFILE + HEALTH ID LOOKUP + CASES   */}
-        {/* ===================================================== */}
         {(role === 'student' || role === 'doctor') && (
           <>
-            {/* ROLE PORTFOLIO & SOLVED CASES STATS */}
+            {role === 'student' && (
+              <div
+                style={{
+                  padding: '0.9rem 1rem',
+                  borderRadius: '16px',
+                  background: 'var(--card-solid)',
+                  border: '1px solid var(--card-border)',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '0.75rem'
+                }}
+              >
+                <div>
+                  <span className="aarogya-pill">
+                    <GraduationCap size={13} /> {studentIdValue}
+                  </span>
+                  <div style={{ fontWeight: 700, fontSize: '0.95rem', marginTop: '0.35rem' }}>
+                    {user?.name} — {user?.profile?.courseYear || 'Medical Student'}
+                  </div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                    Department: {myDept} · Educational Case Review Access
+                  </div>
+                </div>
+                <IdBarcode value={studentIdValue} label="Medical Student ID" />
+              </div>
+            )}
+
             <div className="bento-3-col">
               <div className="aarogya-info-box" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
                 <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>Department</span>
@@ -948,7 +966,6 @@ function ProfileHubPanel({
               </div>
             </div>
 
-            {/* CITIZEN HEALTH ID RECORD LOOKUP */}
             <div
               style={{
                 padding: '1rem',
@@ -987,7 +1004,6 @@ function ProfileHubPanel({
                 </button>
               </div>
 
-              {/* Quick-Click Registered Citizen IDs for Smooth Testing */}
               <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Quick IDs:</span>
                 {allCitizens.slice(0, 5).map((c) => (
@@ -1055,7 +1071,6 @@ function ProfileHubPanel({
               )}
             </div>
 
-            {/* DEPARTMENT FILTER BAR */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
               <h4 style={{ fontSize: '0.94rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                 <Filter size={16} color="var(--accent)" /> Department Cases & Real Minor Injury Data
@@ -1078,7 +1093,6 @@ function ProfileHubPanel({
               </div>
             </div>
 
-            {/* DEPARTMENT-MATCHED CITIZEN CASES */}
             {filteredCitizensByDept.length > 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                 <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)' }}>
@@ -1109,7 +1123,6 @@ function ProfileHubPanel({
               </div>
             )}
 
-            {/* REAL CITIZEN MINOR INJURY UPLOADS FOR STUDENT ANALYSIS & DOCTOR REVIEW */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)' }}>
                 REAL MINOR INJURY UPLOADS ({filteredInjuriesByDept.length})
@@ -1148,7 +1161,6 @@ function ProfileHubPanel({
                     {inj.aiFirstAid}
                   </div>
 
-                  {/* EXISTING STUDENT ANALYSES */}
                   {(inj.studentAnalyses || []).map((sa) => (
                     <div
                       key={sa.id}
@@ -1175,7 +1187,6 @@ function ProfileHubPanel({
                     </div>
                   )}
 
-                  {/* STUDENT EDUCATIONAL ANALYSIS BOX */}
                   {role === 'student' && (
                     <div style={{ display: 'flex', gap: '0.45rem', marginTop: '0.25rem' }}>
                       <input
@@ -1197,7 +1208,6 @@ function ProfileHubPanel({
                     </div>
                   )}
 
-                  {/* DOCTOR REVIEW / APPROVAL BOX */}
                   {role === 'doctor' && (
                     <div style={{ display: 'flex', gap: '0.45rem', marginTop: '0.25rem' }}>
                       <input

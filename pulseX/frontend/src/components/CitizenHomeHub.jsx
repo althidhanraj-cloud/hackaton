@@ -1,4 +1,5 @@
 import React, { useState, useMemo, lazy, Suspense } from 'react';
+import IdBarcode from './IdBarcode';
 import {
   PhoneCall,
   Bot,
@@ -155,7 +156,7 @@ export default function CitizenHomeHub({
   return (
     <div className="main-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
       <div className="bento-card" style={{ padding: '1rem 1.25rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.9rem' }}>
           <div>
             <span className="aarogya-pill">
               <ShieldCheck size={13} /> {snapshot.healthId}
@@ -168,20 +169,24 @@ export default function CitizenHomeHub({
             </p>
           </div>
 
-          <label className="aarogya-label" style={{ minWidth: 220 }}>
-            Active Family Member
-            <select
-              className="aarogya-input"
-              value={activeHealthId}
-              onChange={(e) => setActiveHealthId(e.target.value)}
-            >
-              {familyProfiles.map((m) => (
-                <option key={m.healthId} value={m.healthId}>
-                  {m.name} ({m.relation}) · {m.healthId}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
+            <IdBarcode value={snapshot.healthId} label="Citizen Health Barcode" />
+
+            <label className="aarogya-label" style={{ minWidth: 220 }}>
+              Active Family Member
+              <select
+                className="aarogya-input"
+                value={activeHealthId}
+                onChange={(e) => setActiveHealthId(e.target.value)}
+              >
+                {familyProfiles.map((m) => (
+                  <option key={m.healthId} value={m.healthId}>
+                    {m.name} ({m.relation}) · {m.healthId}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </div>
       </div>
 

@@ -38,19 +38,19 @@ const TEXT = {
     heroBadge: 'All-in-One Rural & Multilingual Health Platform',
     heroTitle: 'Healthcare, Village Vitals & Medical Learning — All Inside One Safe App',
     heroDesc:
-      'Supports 22 Scheduled Indian Languages + English. Citizens get a Citizen Health ID, auto BMI check, gender-smart health tools, minor injury AI triage, and 108 SOS. Students & Doctors collaborate by specialty.',
+      'Supports 22 Scheduled Indian Languages + English. Citizens get a pulseX Health ID, auto BMI check, gender-smart health tools, minor injury AI triage, and 108 SOS. Students & Doctors collaborate by specialty.',
     heroCta: 'Get Started / Sign Up',
     returningBtn: 'Returning User? Log In',
     demoBadge: 'Instant Judge / Tester Mode',
     demoTitle: '1-Click Hackathon Demo Bypass',
     demoDesc:
       'Preview any role immediately without filling forms — jump straight into a ready workspace with News, Notifications, Profile & Role AI.',
-    demoCitizen: 'Demo Citizen World (Health ID: AAR-1001)',
+    demoCitizen: 'Demo Citizen World (Health ID: PLX-1001)',
     demoStudent: 'Demo Student World (Gynecology + Real Cases)',
     demoDoctor: 'Demo Doctor World (Cardiology + Approvals)',
     card1Title: 'Citizen World + Wellness AI',
     card1Desc:
-      'Unique Citizen Health ID, gender-smart Indian health chips, minor injury photo AI first aid, age-based exercises, and 108 SOS.',
+      'Unique pulseX Citizen Health ID, gender-smart Indian health chips, minor injury photo AI first aid, age-based exercises, and 108 SOS.',
     card2Title: 'Student World + Study AI',
     card2Desc:
       'Choose your medical department (Gynecology, Cardiology, Pediatrics, etc.), analyze real citizen cases under doctor review, and ask Doubt AI.',
@@ -69,13 +69,13 @@ const TEXT = {
     heroBadge: '22 భారతీయ భాషలు — అన్నీ ఒకే ఆరోగ్య వేదిక',
     heroTitle: 'ఆరోగ్య సంరక్షణ, గ్రామ వైటల్స్ & వైద్య విద్య — అన్నీ ఒకే సురక్షిత యాప్‌లో',
     heroDesc:
-      '22 భారతీయ భాషలు + ఇంగ్లీష్. పౌరులకు సిటిజన్ హెల్త్ ID, ఆటో BMI, చిన్న గాయాల AI ఫస్ట్-ఎయిడ్ మరియు 108 SOS. విద్యార్థులు & డాక్టర్లు విభాగాల వారీగా పని చేయవచ్చు.',
+      '22 భారతీయ భాషలు + ఇంగ్లీష్. పౌరులకు pulseX హెల్త్ ID, ఆటో BMI, చిన్న గాయాల AI ఫస్ట్-ఎయిడ్ మరియు 108 SOS. విద్యార్థులు & డాక్టర్లు విభాగాల వారీగా పని చేయవచ్చు.',
     heroCta: 'సైన్ అప్ చేసి ప్రారంభించండి',
     returningBtn: 'ఇప్పటికే ఖాతా ఉందా? లాగిన్',
     demoBadge: 'తక్షణ హ్యాకథాన్ డెమో మోడ్',
     demoTitle: '1-క్లిక్ డెమో బైపాస్',
     demoDesc: 'ఫారమ్‌లు నింపకుండానే ఏ రోల్ అయినా వెంటనే చూడండి.',
-    demoCitizen: 'డెమో సిటిజన్ (Health ID: AAR-1001)',
+    demoCitizen: 'డెమో సిటిజన్ (Health ID: PLX-1001)',
     demoStudent: 'డెమో స్టూడెంట్ (గైనకాలజీ + కేసులు)',
     demoDoctor: 'డెమో డాక్టర్ (కార్డియాలజీ + ఆమోదాలు)',
     card1Title: 'సిటిజన్ వరల్డ్ + వెల్‌నెస్ AI',
@@ -95,13 +95,13 @@ const TEXT = {
     heroBadge: '22 भारतीय भाषाएँ — ऑल-इन-वन स्वास्थ्य प्लेटफॉर्म',
     heroTitle: 'स्वास्थ्य देखभाल, गाँव वाइटल्स और मेडिकल लर्निंग — सब एक सुरक्षित ऐप में',
     heroDesc:
-      '22 भारतीय भाषाओं + अंग्रेज़ी में। नागरिकों को सिटीज़न हेल्थ ID, ऑटो BMI, छोटी चोट का AI फर्स्ट-एड और 108 SOS। छात्र और डॉक्टर विभाग अनुसार जुड़ते हैं।',
+      '22 भारतीय भाषाओं + अंग्रेज़ी में। नागरिकों को pulseX हेल्थ ID, ऑटो BMI, छोटी चोट का AI फर्स्ट-एड और 108 SOS। छात्र और डॉक्टर विभाग अनुसार जुड़ते हैं।',
     heroCta: 'शुरू करें / साइन अप',
     returningBtn: 'पहले से खाता है? लॉग इन',
     demoBadge: 'तुरंत जज / टेस्टर मोड',
     demoTitle: '1-क्लिक हैकाथॉन डेमो बायपास',
     demoDesc: 'बिना फॉर्म भरे किसी भी रोल का तुरंत अनुभव करें।',
-    demoCitizen: 'डेमो सिटीज़न (Health ID: AAR-1001)',
+    demoCitizen: 'डेमो सिटीज़न (Health ID: PLX-1001)',
     demoStudent: 'डेमो स्टूडेंट (गायनेकोलॉजी + केस)',
     demoDoctor: 'डेमो डॉक्टर (कार्डियोलॉजी + अप्रूवल)',
     card1Title: 'सिटीज़न वर्ल्ड + वेलनेस AI',
@@ -215,11 +215,11 @@ export default function AuthOnboardingFlow({
     const presets = {
       citizen: {
         name: 'Ramesh (Demo Citizen)',
-        email: 'demo.citizen@aarogya.local',
+        email: 'demo.citizen@pulsex.local',
         password: 'demo',
         role: 'citizen',
         gender: 'Male',
-        healthId: 'AAR-1001',
+        healthId: 'PLX-1001',
         onboarded: true,
         profile: {
           age: 44,
@@ -240,7 +240,7 @@ export default function AuthOnboardingFlow({
       },
       student: {
         name: 'Ananya R. (Demo Student)',
-        email: 'demo.student@aarogya.local',
+        email: 'demo.student@pulsex.local',
         password: 'demo',
         role: 'student',
         gender: 'Female',
@@ -251,12 +251,12 @@ export default function AuthOnboardingFlow({
           rollId: 'AMC-2026-214',
           specialty: 'Gynecology & Obstetrics',
           language,
-          badge: 'Demo Verified'
+          badge: 'pulseX Verified'
         }
       },
       doctor: {
         name: 'Dr. Rao (Demo Doctor)',
-        email: 'demo.doctor@aarogya.local',
+        email: 'demo.doctor@pulsex.local',
         password: 'demo',
         role: 'doctor',
         gender: 'Male',
@@ -267,7 +267,7 @@ export default function AuthOnboardingFlow({
           specialty: 'Cardiology',
           regId: 'MC-DEMO-4582',
           language,
-          badge: 'Demo Verified'
+          badge: 'pulseX Verified'
         }
       }
     };
@@ -285,9 +285,8 @@ export default function AuthOnboardingFlow({
     const generatedId = role === 'citizen' ? generateHealthId() : '';
 
     if (authMode === 'signup') {
-      // 1. Try Salted Password Backend Signup first
       const apiRes = await postAuthEndpoint('/api/auth/signup', {
-        name: name.trim() || 'AAROGYA Member',
+        name: name.trim() || 'pulseX Member',
         email: cleanEmail,
         password,
         role,
@@ -302,14 +301,12 @@ export default function AuthOnboardingFlow({
           setAuthError(apiRes.data.error || 'Unable to sign up. Please check your details.');
           return;
         }
-        // Cache safe user metadata locally (never store plain-text password when backend handled it)
         const safeUser = upsertUser({ ...apiRes.data.user, password: '' });
         setActiveUser(safeUser);
         setStage('onboarding');
         return;
       }
 
-      // 2. Offline fallback if backend is not reachable
       const users = getSavedUsers();
       if (users.some((u) => u.email === cleanEmail)) {
         setAuthBusy(false);
@@ -317,7 +314,7 @@ export default function AuthOnboardingFlow({
         return;
       }
       const newUser = upsertUser({
-        name: name.trim() || 'AAROGYA Member',
+        name: name.trim() || 'pulseX Member',
         email: cleanEmail,
         password,
         role,
@@ -330,7 +327,6 @@ export default function AuthOnboardingFlow({
       setActiveUser(newUser);
       setStage('onboarding');
     } else {
-      // 1. Try Salted Password Backend Login first
       const apiRes = await postAuthEndpoint('/api/auth/login', {
         email: cleanEmail,
         password
@@ -352,7 +348,6 @@ export default function AuthOnboardingFlow({
         return;
       }
 
-      // 2. Offline fallback login
       const users = getSavedUsers();
       const found = users.find((u) => u.email === cleanEmail && u.password === password);
       setAuthBusy(false);
@@ -451,7 +446,7 @@ export default function AuthOnboardingFlow({
     setActiveUser(updatedUser);
 
     const insights = [
-      `Your Citizen Health ID is ${updatedUser.healthId} — share this ID with Doctors or Students to let them view your health record safely.`,
+      `Your pulseX Citizen Health ID is ${updatedUser.healthId} — share this ID with Doctors or Students to let them view your health record safely.`,
       bmiData.bmi >= 25
         ? `Your BMI is ${bmiData.bmi} (${bmiData.label}). Steady daily walking and balanced local portions can gently lower strain on joints, sugar, and BP.`
         : `Your BMI is ${bmiData.bmi} (${bmiData.label}). Keep up consistent daily movement and balanced nutrition.`,
@@ -473,7 +468,7 @@ export default function AuthOnboardingFlow({
         rollId: rollId.trim(),
         specialty: studentDept,
         language,
-        badge: 'Demo Verified'
+        badge: 'pulseX Verified'
       }
     });
     onCompleteAuth(updatedUser, false);
@@ -490,7 +485,7 @@ export default function AuthOnboardingFlow({
         specialty: doctorDept,
         regId: regId.trim(),
         language,
-        badge: 'Demo Verified'
+        badge: 'pulseX Verified'
       }
     });
     onCompleteAuth(updatedUser, false);
@@ -525,7 +520,7 @@ export default function AuthOnboardingFlow({
           </div>
           <div>
             <div className="aarogya-title" style={{ fontWeight: 800, fontSize: '1rem', lineHeight: 1.1 }}>
-              AAROGYA AI
+              pulseX
             </div>
             <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{t.tagline}</div>
           </div>
@@ -674,7 +669,7 @@ export default function AuthOnboardingFlow({
           </div>
         )}
 
-        {/* STAGE 2: SIGN UP / LOG IN (SALTED BACKEND AUTH + OFFLINE FALLBACK) */}
+        {/* STAGE 2: SIGN UP / LOG IN */}
         {stage === 'auth' && (
           <div className="bento-card" style={{ maxWidth: 490, margin: '1rem auto' }}>
             <div className="aarogya-tabs">
@@ -784,7 +779,7 @@ export default function AuthOnboardingFlow({
                   ? 'Verifying Credentials...'
                   : authMode === 'signup'
                   ? 'Continue to Role Setup'
-                  : 'Log In to My World'}
+                  : 'Log In to pulseX'}
                 <ArrowRight size={16} />
               </button>
             </form>
@@ -810,7 +805,7 @@ export default function AuthOnboardingFlow({
                 </span>
                 <h2 style={{ marginTop: '0.5rem' }}>
                   {activeUser.role === 'citizen'
-                    ? 'Health Intake, Common Problems & Citizen Health ID'
+                    ? 'Health Intake, Common Problems & pulseX Health ID'
                     : activeUser.role === 'student'
                     ? 'Privacy-Safe Student Verification & Medical Department'
                     : 'Privacy-Safe Doctor Verification & Medical Specialty'}
@@ -821,7 +816,6 @@ export default function AuthOnboardingFlow({
               </button>
             </div>
 
-            {/* 3A. CITIZEN ONBOARDING */}
             {activeUser.role === 'citizen' && (
               <>
                 <form onSubmit={handleCitizenAnalyze} className="aarogya-form">
@@ -915,7 +909,7 @@ export default function AuthOnboardingFlow({
                   <IndianLanguagePicker selectedCode={language} onChange={(code) => setLanguage(code)} />
 
                   <button type="submit" className="btn-pill-primary">
-                    <Sparkles size={16} /> Generate Citizen Health ID & Run AI Analysis
+                    <Sparkles size={16} /> Generate pulseX Health ID & Run AI Analysis
                   </button>
                 </form>
 
@@ -927,7 +921,7 @@ export default function AuthOnboardingFlow({
                       ) : (
                         <AlertTriangle size={20} color="#f59e0b" />
                       )}
-                      Instant AI Wellness & Health ID Snapshot
+                      Instant pulseX Wellness & Health ID Snapshot
                     </h3>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                       {citizenSnapshot.insights.map((line, i) => (
@@ -947,7 +941,6 @@ export default function AuthOnboardingFlow({
               </>
             )}
 
-            {/* 3B. STUDENT ONBOARDING WITH DEPARTMENT */}
             {activeUser.role === 'student' && (
               <form onSubmit={handleStudentSubmit} className="aarogya-form">
                 <div className="bento-2-col">
@@ -985,7 +978,6 @@ export default function AuthOnboardingFlow({
               </form>
             )}
 
-            {/* 3C. DOCTOR ONBOARDING WITH DEPARTMENT */}
             {activeUser.role === 'doctor' && (
               <form onSubmit={handleDoctorSubmit} className="aarogya-form">
                 <div className="bento-2-col">

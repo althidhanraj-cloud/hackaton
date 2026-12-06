@@ -72,7 +72,7 @@ export default function TopNav({
         </motion.div>
         <div style={{ textAlign: 'left' }}>
           <div style={{ fontWeight: 800, fontSize: '1.05rem', letterSpacing: '-0.02em' }}>
-            AAROGYA AI
+            pulseX
           </div>
           <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600 }}>
             Heal · Learn · Care

@@ -1,11 +1,11 @@
 export const STORE_KEYS = {
-  USERS: 'aarogya_react_users_v1',
-  SESSION: 'aarogya_react_session_v1',
-  LANG: 'aarogya_react_lang_v1',
-  NEWS: 'aarogya_local_news_v1',
-  NEWS_CACHE: 'aarogya_news_cache_v1',
-  NOTIFS: 'aarogya_notifications_v1',
-  INJURIES: 'aarogya_injury_cases_v1'
+  USERS: 'pulsex_react_users_v1',
+  SESSION: 'pulsex_react_session_v1',
+  LANG: 'pulsex_react_lang_v1',
+  NEWS: 'pulsex_local_news_v1',
+  NEWS_CACHE: 'pulsex_news_cache_v1',
+  NOTIFS: 'pulsex_notifications_v1',
+  INJURIES: 'pulsex_injury_cases_v1'
 };
 
 // Safe to be public — points only to your own backend server (never holds any API key)
@@ -88,7 +88,7 @@ export function detectDepartment(selectedChips = [], writtenText = '') {
 }
 
 export function generateHealthId() {
-  return `AAR-${Math.floor(1000 + Math.random() * 9000)}`;
+  return `PLX-${Math.floor(1000 + Math.random() * 9000)}`;
 }
 
 // Safely upgrade any previously saved user so old accounts never crash
@@ -119,15 +119,15 @@ export function getSavedUsers() {
     const raw = JSON.parse(localStorage.getItem(STORE_KEYS.USERS) || '[]');
     const normalized = raw.map(normalizeUser);
     // Ensure a sample citizen record exists for instant Citizen Health ID lookup testing
-    if (!normalized.some((u) => u.healthId === 'AAR-1001')) {
+    if (!normalized.some((u) => u.healthId === 'PLX-1001')) {
       normalized.push(
         normalizeUser({
           name: 'Ramesh (Demo Citizen)',
-          email: 'demo.citizen@aarogya.local',
+          email: 'demo.citizen@pulsex.local',
           password: 'demo',
           role: 'citizen',
           gender: 'Male',
-          healthId: 'AAR-1001',
+          healthId: 'PLX-1001',
           onboarded: true,
           profile: {
             age: 44,
@@ -219,7 +219,7 @@ const DEFAULT_LOCAL_NEWS = [
     time: '1 hr ago',
     helpersCount: 5,
     helpedByMe: false,
-    safetyTip: 'Carry your Citizen Health ID (AAR-XXXX) for instant record sync.'
+    safetyTip: 'Carry your pulseX Citizen Health ID (PLX-XXXX) for instant record sync.'
   }
 ];
 
@@ -290,7 +290,7 @@ export async function fetchLiveMedicalNews(forceRefresh = false) {
       if (data.live && Array.isArray(data.items) && data.items.length > 0) {
         const payload = {
           live: true,
-          sourceLabel: data.sourceLabel || 'Secure Backend API',
+          sourceLabel: data.sourceLabel || 'pulseX Backend API',
           updatedAt: data.updatedAt || nowTime,
           savedAt: Date.now(),
           items: data.items
@@ -384,7 +384,7 @@ export async function fetchLiveMedicalNews(forceRefresh = false) {
         description:
           'Health officers urge citizens to avoid stagnant water and seek early PHC testing for persistent high fever.',
         link: '',
-        source: 'AAROGYA Offline Health Bulletin',
+        source: 'pulseX Offline Health Bulletin',
         pubDate: 'Offline Backup',
         category: 'Medical & Public Health'
       },
@@ -394,7 +394,7 @@ export async function fetchLiveMedicalNews(forceRefresh = false) {
         description:
           'Early bleeding control and keeping airway clear before 108 arrives significantly improves survival.',
         link: '',
-        source: 'AAROGYA Offline Safety Feed',
+        source: 'pulseX Offline Safety Feed',
         pubDate: 'Offline Backup',
         category: 'Emergency / Accident'
       }
@@ -410,7 +410,7 @@ const DEFAULT_NOTIFS = [
     id: 'nt-1',
     targetRole: 'all',
     targetEmail: null,
-    title: 'Welcome to AAROGYA AI',
+    title: 'Welcome to pulseX',
     message: 'Your multilingual health & learning workspace is active. Check News for nearby medical alerts.',
     time: 'Just now',
     read: false
@@ -494,7 +494,7 @@ export function markUserNotificationsRead(user) {
 const DEFAULT_INJURY_CASES = [
   {
     id: 'INJ-201',
-    citizenHealthId: 'AAR-1001',
+    citizenHealthId: 'PLX-1001',
     citizenAge: 44,
     citizenGender: 'Male',
     injuryType: 'Minor Scrape / Abrasion',
@@ -552,7 +552,6 @@ export function addInjuryCase(newCase) {
   try {
     localStorage.setItem(STORE_KEYS.INJURIES, JSON.stringify(next));
   } catch {
-    // If image too large for browser storage, store without image so it never errors
     const lite = [{ ...newCase, imageDataUrl: '' }, ...list].slice(0, 20);
     localStorage.setItem(STORE_KEYS.INJURIES, JSON.stringify(lite));
     return lite;
@@ -591,7 +590,6 @@ export function approveInjuryReview(injuryId, doctorRemark, analysisId) {
   return next;
 }
 
-// Safely compress uploaded injury image before storing in localStorage
 export function compressImageFile(file) {
   return new Promise((resolve) => {
     if (!file) return resolve('');

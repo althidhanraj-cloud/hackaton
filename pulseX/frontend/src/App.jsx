@@ -108,7 +108,7 @@ export default function App() {
   }, [currentUser]);
 
   useEffect(() => {
-    document.title = 'AAROGYA AI — Heal. Learn. Care.';
+    document.title = 'pulseX — Heal. Learn. Care.';
   }, []);
 
   useEffect(() => {
@@ -315,7 +315,7 @@ export default function App() {
                   )}
                   {(role === 'student' || role === 'doctor') && (
                     <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                      Dept: <strong>{currentUser.profile?.specialty || 'General Medicine'}</strong> · Demo Verified
+                      Dept: <strong>{currentUser.profile?.specialty || 'General Medicine'}</strong> · pulseX Verified
                     </span>
                   )}
                 </div>
@@ -360,7 +360,7 @@ export default function App() {
                   )}
                   <button type="button" className="btn-pill-primary" onClick={() => setAssistantMode('ai')}>
                     <Bot size={15} />{' '}
-                    {role === 'citizen' ? 'Citizen AI' : role === 'student' ? 'Study AI' : 'Co-Pilot AI'}
+                    {role === 'citizen' ? 'pulseX AI' : role === 'student' ? 'pulseX Study AI' : 'pulseX Co-Pilot'}
                   </button>
                   <button type="button" className="btn-pill-ghost" onClick={handleLogout}>
                     <LogOut size={15} /> Log Out
@@ -470,10 +470,10 @@ export default function App() {
             >
               <Bot size={18} />
               {role === 'citizen'
-                ? 'Ask Citizen AI'
+                ? 'Ask pulseX AI'
                 : role === 'student'
-                ? 'Study & Doubt AI'
-                : 'Clinical Co-Pilot'}
+                ? 'pulseX Study AI'
+                : 'pulseX Co-Pilot'}
             </button>
 
             {assistantMode && (
@@ -518,7 +518,7 @@ export default function App() {
           >
             <div className="bento-card" style={{ maxWidth: 430, width: '100%', borderColor: '#ef4444' }}>
               <h3 style={{ color: '#ef4444', fontSize: '1.2rem' }}>
-                Elderly SOS & 108 Ambulance Alert
+                pulseX SOS & 108 Ambulance Alert
               </h3>
               <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.55, margin: '0.65rem 0 1.25rem' }}>
                 Triggers urgent family & PHC alert workflow and provides direct 108 emergency dial access.

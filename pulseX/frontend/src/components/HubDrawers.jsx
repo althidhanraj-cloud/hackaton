@@ -44,7 +44,7 @@ import {
 } from '../data/aarogyaStore';
 
 export default function HubDrawers({
-  activePanel, // 'news' | 'notifications' | 'profile' | null
+  activePanel,
   onClose,
   user,
   role,
@@ -94,9 +94,6 @@ export default function HubDrawers({
   );
 }
 
-/* ========================================================= */
-/* 1. LIVE MEDICAL & LOCAL ACCIDENT NEWS PANEL (AUTO-SYNC)   */
-/* ========================================================= */
 function NewsPanel({ user, onClose, onOpenSOS, onRefreshNotifCount }) {
   const [localAlerts, setLocalAlerts] = useState(() => getLocalNews());
   const [liveFeed, setLiveFeed] = useState({
@@ -140,7 +137,7 @@ function NewsPanel({ user, onClose, onOpenSOS, onRefreshNotifCount }) {
     const combined = `${postType} ${postTitle} ${postNeed}`;
     if (!isWebsiteRelatedNews(combined, postNeed)) {
       setPostError(
-        'Only medical, health camp, or nearby accident/emergency alerts can be published on AAROGYA AI.'
+        'Only medical, health camp, or nearby accident/emergency alerts can be published on pulseX.'
       );
       return;
     }
@@ -187,7 +184,7 @@ function NewsPanel({ user, onClose, onOpenSOS, onRefreshNotifCount }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <Newspaper size={21} color="var(--accent)" />
           <div>
-            <h3 style={{ fontSize: '1.05rem' }}>Live Medical & Nearby Accident News</h3>
+            <h3 style={{ fontSize: '1.05rem' }}>pulseX Live Medical & Accident News</h3>
             <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
               Auto-updates every 10 mins · Strictly medical & emergency filtered
             </div>
@@ -412,9 +409,6 @@ function NewsPanel({ user, onClose, onOpenSOS, onRefreshNotifCount }) {
   );
 }
 
-/* ========================================================= */
-/* 2. PERSONAL NOTIFICATIONS PANEL                           */
-/* ========================================================= */
 function NotificationsPanel({ user, onClose, onRefreshNotifCount }) {
   const [items, setItems] = useState(() => getNotificationsForUser(user));
 
@@ -430,7 +424,7 @@ function NotificationsPanel({ user, onClose, onRefreshNotifCount }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <Bell size={21} color="var(--accent)" />
           <div>
-            <h3 style={{ fontSize: '1.05rem' }}>My Profile Notifications</h3>
+            <h3 style={{ fontSize: '1.05rem' }}>pulseX Notifications</h3>
             <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
               Alerts for {user?.name} ({user?.role?.toUpperCase()})
             </div>
@@ -478,9 +472,6 @@ function NotificationsPanel({ user, onClose, onRefreshNotifCount }) {
   );
 }
 
-/* ========================================================= */
-/* 3. ROLE-SPECIFIC PROFILE + HEALTH ID + INJURY CASES HUB   */
-/* ========================================================= */
 function ProfileHubPanel({
   user,
   role,
@@ -515,7 +506,7 @@ function ProfileHubPanel({
   const studentIdValue =
     user?.studentId ||
     user?.healthId ||
-    `STU-${(user?.name || 'MBBS').replace(/[^A-Za-z0-9]/g, '').slice(0, 5).toUpperCase()}-2026`;
+    `PLX-STU-${(user?.name || 'MBBS').replace(/[^A-Za-z0-9]/g, '').slice(0, 5).toUpperCase()}-2026`;
   const allCitizens = getSavedUsers().filter((u) => u.role === 'citizen');
 
   const toggleChip = (label) => {
@@ -599,7 +590,7 @@ function ProfileHubPanel({
     const hit = findCitizenByHealthId(code);
     if (!hit) {
       setFoundCitizen(null);
-      setLookupError(`No citizen found with Health ID "${code}". Try AAR-1001.`);
+      setLookupError(`No citizen found with Health ID "${code}". Try PLX-1001.`);
       return;
     }
     setFoundCitizen(hit);
@@ -686,10 +677,10 @@ function ProfileHubPanel({
           <div>
             <h3 style={{ fontSize: '1.08rem' }}>
               {role === 'citizen'
-                ? 'My Citizen Health Profile'
+                ? 'pulseX Citizen Health Profile'
                 : role === 'student'
-                ? 'Medical Student Profile & Real Cases'
-                : 'Doctor Profile & Citizen Records'}
+                ? 'pulseX Medical Student Profile & Cases'
+                : 'pulseX Doctor Profile & Records'}
             </h3>
             <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
               {user?.name} · {user?.gender} · {role.toUpperCase()}
@@ -719,7 +710,7 @@ function ProfileHubPanel({
               }}
             >
               <div>
-                <div style={{ fontSize: '0.75rem', opacity: 0.9 }}>CITIZEN HEALTH ID (Share with Doctor / Student)</div>
+                <div style={{ fontSize: '0.75rem', opacity: 0.9 }}>pulseX CITIZEN HEALTH ID</div>
                 <div style={{ fontSize: '1.45rem', fontWeight: 800, letterSpacing: '0.06em' }}>
                   {user.healthId}
                 </div>
@@ -729,7 +720,7 @@ function ProfileHubPanel({
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-                <IdBarcode value={user.healthId} label="Citizen Health ID" />
+                <IdBarcode value={user.healthId} label="pulseX Citizen ID" />
                 <button
                   type="button"
                   className="btn-pill-ghost"
@@ -761,7 +752,7 @@ function ProfileHubPanel({
               <div>
                 <h4 style={{ fontSize: '0.96rem' }}>My Health Problems (Auto-Matched to Department)</h4>
                 <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                  Tap common Indian health concerns below or write details in your own words.
+                  Tap common health concerns below or write details in your own words.
                 </p>
               </div>
 
@@ -822,10 +813,10 @@ function ProfileHubPanel({
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                 <Camera size={18} color="var(--accent)" />
-                <h4 style={{ fontSize: '0.96rem' }}>Upload Minor Injury (AI First Aid + Care Team Review)</h4>
+                <h4 style={{ fontSize: '0.96rem' }}>Upload Minor Injury (pulseX AI First Aid)</h4>
               </div>
               <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                Get instant AI first-aid advice now. Your anonymized case is shared as real learning data so available Doctors & Medical Students can review it.
+                Get instant pulseX first-aid guidance now. Your anonymized case is shared so available Doctors & Medical Students can review it.
               </p>
 
               <div className="bento-2-col">
@@ -876,7 +867,7 @@ function ProfileHubPanel({
               </label>
 
               <button type="submit" className="btn-pill-primary">
-                Get AI First-Aid & Share With Available Doctors/Students
+                Get First-Aid & Share With Care Team
               </button>
 
               {latestAiTriage && (
@@ -938,7 +929,7 @@ function ProfileHubPanel({
                     Department: {myDept} · Educational Case Review Access
                   </div>
                 </div>
-                <IdBarcode value={studentIdValue} label="Medical Student ID" />
+                <IdBarcode value={studentIdValue} label="pulseX Student ID" />
               </div>
             )}
 
@@ -961,7 +952,7 @@ function ProfileHubPanel({
               <div className="aarogya-info-box" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
                 <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>Status</span>
                 <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: '#10b981' }}>
-                  <ShieldCheck size={15} /> Demo Verified
+                  <ShieldCheck size={15} /> pulseX Verified
                 </strong>
               </div>
             </div>
@@ -993,7 +984,7 @@ function ProfileHubPanel({
                   className="aarogya-input"
                   value={lookupId}
                   onChange={(e) => setLookupId(e.target.value)}
-                  placeholder="Enter Citizen Health ID (e.g., AAR-1001)"
+                  placeholder="Enter Citizen Health ID (e.g., PLX-1001)"
                 />
                 <button
                   type="button"

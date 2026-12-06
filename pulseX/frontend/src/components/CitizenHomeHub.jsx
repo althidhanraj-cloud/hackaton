@@ -45,10 +45,10 @@ const FeedbackSupportModule = lazy(() => import('../modules/citizen/FeedbackSupp
 
 const CORE_TILES = [
   { id: 'emergency', title: '108 Emergency', desc: 'Instant ambulance & family SOS alert.', icon: PhoneCall },
-  { id: 'ai-helper', title: 'AI Helper', desc: 'Ask health questions in your language.', icon: Bot },
+  { id: 'ai-helper', title: 'pulseX AI Helper', desc: 'Ask health questions in your language.', icon: Bot },
   { id: 'health-table', title: 'Health Table', desc: 'Log daily BP, sugar & body vitals.', icon: Activity },
   { id: 'scanner', title: 'Scan Cut / Lab', desc: 'Photo AI check for minor cuts & reports.', icon: ScanLine },
-  { id: 'food-scanner', title: 'Food Barcode & AI', desc: 'Scan food barcode or photo for health dangers.', icon: ScanBarcode },
+  { id: 'food-scanner', title: 'pulseX Food Scan', desc: 'Scan food barcode or photo for health dangers.', icon: ScanBarcode },
   { id: 'doctor-consult', title: 'Doctor Consult', desc: 'Request PHC doctor tele-review.', icon: Stethoscope },
   { id: 'reminders', title: 'Reminders', desc: 'Daily pill & checkup time alerts.', icon: Bell },
   { id: 'reports', title: 'Medical Reports', desc: 'Store prescriptions & lab records.', icon: FileText },
@@ -111,7 +111,7 @@ export default function CitizenHomeHub({
 }) {
   const [activeModule, setActiveModule] = useState(null);
   const [refreshTick, setRefreshTick] = useState(0);
-  const [activeHealthId, setActiveHealthId] = useState(user?.healthId || 'AAR-1001');
+  const [activeHealthId, setActiveHealthId] = useState(user?.healthId || 'PLX-1001');
 
   const languageObj = getLanguageByCode(language);
 
@@ -170,7 +170,7 @@ export default function CitizenHomeHub({
         >
           <div>
             <span className="aarogya-pill">
-              <ShieldCheck size={13} /> {snapshot.healthId}
+              <ShieldCheck size={13} /> pulseX · {snapshot.healthId}
             </span>
             <h2 style={{ fontSize: '1.18rem', marginTop: '0.35rem' }}>
               {snapshot.name}
@@ -181,7 +181,7 @@ export default function CitizenHomeHub({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
-            <IdBarcode value={snapshot.healthId} label="Citizen Health Barcode" />
+            <IdBarcode value={snapshot.healthId} label="pulseX Citizen ID" />
 
             <label className="aarogya-label" style={{ minWidth: 220 }}>
               Active Family Member
@@ -224,7 +224,7 @@ export default function CitizenHomeHub({
             <ArrowLeft size={16} /> Back to All Features
           </button>
 
-          <Suspense fallback={<div className="bento-card">Loading module...</div>}>
+          <Suspense fallback={<div className="bento-card">Loading pulseX module...</div>}>
             {activeModule === 'emergency' && (
               <EmergencySupportModule snapshot={snapshot} user={user} onOpenSOS={onOpenSOS} />
             )}

@@ -24,7 +24,7 @@ load_dotenv()
 app = Flask(__name__)
 CORS(app)
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "aarogya_sync.db")
+DB_PATH = os.path.join(os.path.dirname(__file__), "pulsex_sync.db")
 CACHE_SECONDS = 15 * 60
 news_cache = {"saved_at": 0, "payload": None}
 
@@ -108,6 +108,7 @@ def api_health():
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
     return jsonify({
         "status": "ok",
+        "app": "pulseX",
         "newsConfigured": bool(news_key and "paste_your" not in news_key),
         "geminiConfigured": bool(GENAI_AVAILABLE and gemini_key and "paste_your" not in gemini_key),
         "geminiModel": os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")
@@ -121,7 +122,7 @@ def auth_signup():
     body = request.get_json(silent=True) or {}
     email = str(body.get("email") or "").strip().lower()
     password = str(body.get("password") or "")
-    name = str(body.get("name") or "AAROGYA Member").strip()
+    name = str(body.get("name") or "pulseX Member").strip()
     role = str(body.get("role") or "citizen").strip()
     gender = str(body.get("gender") or "Prefer not to say").strip()
     health_id = str(body.get("healthId") or "").strip()
@@ -265,7 +266,7 @@ def get_medical_news():
 
         payload = {
             "live": len(items) > 0,
-            "sourceLabel": "Secure Backend API",
+            "sourceLabel": "pulseX Backend API",
             "updatedAt": updated_at,
             "items": items[:10]
         }
@@ -304,7 +305,7 @@ def ask_gemini_health_ai():
         return jsonify({"ok": False, "error": "Empty question"}), 400
 
     system_prompt = (
-        "You are AAROGYA AI, a calm, safety-first Indian rural healthcare assistant. "
+        "You are pulseX, a calm, safety-first Indian rural healthcare assistant. "
         f"Respond clearly in {language_name}. Current user role: {role}. "
         "CRITICAL SAFETY RULES:\n"
         "1. Always inspect the provided READ-ONLY Linked Patient Snapshot before answering.\n"
@@ -378,7 +379,7 @@ def analyze_food_dangers():
         }), 200
 
     system_prompt = (
-        "You are AAROGYA AI Food Nutrition & Danger Calculator for Indian households. "
+        "You are pulseX Food Nutrition & Danger Calculator for Indian households. "
         f"Respond clearly in {language}. Do not give medical prescriptions; advise consulting a doctor when needed."
     )
 
@@ -422,7 +423,7 @@ def analyze_food_dangers():
         return jsonify({
             "ok": False,
             "analysis": (
-                "⚠️ Could not reach AI food calculator right now. Check for excess sugar, salt, "
+                "⚠️ Could not reach pulseX food calculator right now. Check for excess sugar, salt, "
                 "and deep-fried/trans fats before consuming."
             )
         }), 200

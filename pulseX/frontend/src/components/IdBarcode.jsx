@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 
-// Standard Code 128B encoding patterns
 const CODE128_PATTERNS = [
   '212222','222122','222221','121223','121322','131222','122213','122312','132212','221213',
   '221312','231212','112232','122132','122231','113222','123122','123221','223211','221132',
@@ -16,8 +15,8 @@ const CODE128_PATTERNS = [
 ];
 
 function encodeCode128B(text) {
-  const clean = String(text || 'AAR-1001').replace(/[^\x20-\x7E]/g, '');
-  let checksum = 104; // Start Code B
+  const clean = String(text || 'PLX-1001').replace(/[^\x20-\x7E]/g, '');
+  let checksum = 104;
   const codes = [104];
 
   for (let i = 0; i < clean.length; i++) {
@@ -27,19 +26,19 @@ function encodeCode128B(text) {
   }
 
   codes.push(checksum % 103);
-  codes.push(106); // Stop pattern
+  codes.push(106);
 
   return codes.map((c) => CODE128_PATTERNS[c]).join('');
 }
 
-export default function IdBarcode({ value = 'AAR-1001', label, height = 44 }) {
+export default function IdBarcode({ value = 'PLX-1001', label, height = 42 }) {
   const { bars, totalWidth } = useMemo(() => {
     const pattern = encodeCode128B(value);
     const items = [];
-    let x = 10; // Quiet zone padding
+    let x = 10;
 
     for (let i = 0; i < pattern.length; i++) {
-      const width = Number(pattern[i]) * 1.6;
+      const width = Number(pattern[i]) * 1.5;
       if (i % 2 === 0) {
         items.push({ x, width });
       }
@@ -55,18 +54,18 @@ export default function IdBarcode({ value = 'AAR-1001', label, height = 44 }) {
         background: '#ffffff',
         border: '1px solid #e2e8f0',
         borderRadius: '12px',
-        padding: '0.55rem 0.85rem',
+        padding: '0.5rem 0.75rem',
         display: 'inline-flex',
         flexDirection: 'column',
         alignItems: 'center',
-        gap: '0.2rem',
-        boxShadow: '0 2px 8px rgba(15, 23, 42, 0.05)'
+        gap: '0.18rem',
+        boxShadow: '0 2px 8px rgba(15, 23, 42, 0.06)'
       }}
     >
       {label && (
         <span
           style={{
-            fontSize: '0.65rem',
+            fontSize: '0.62rem',
             fontWeight: 700,
             letterSpacing: '0.08em',
             textTransform: 'uppercase',
@@ -77,7 +76,7 @@ export default function IdBarcode({ value = 'AAR-1001', label, height = 44 }) {
         </span>
       )}
       <svg
-        width={Math.min(totalWidth, 240)}
+        width={Math.min(totalWidth, 210)}
         height={height}
         viewBox={`0 0 ${totalWidth} ${height}`}
         role="img"
@@ -97,9 +96,9 @@ export default function IdBarcode({ value = 'AAR-1001', label, height = 44 }) {
       <span
         style={{
           fontFamily: 'monospace',
-          fontSize: '0.78rem',
+          fontSize: '0.74rem',
           fontWeight: 700,
-          letterSpacing: '0.14em',
+          letterSpacing: '0.12em',
           color: '#0f172a'
         }}
       >

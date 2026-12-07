@@ -1,6 +1,6 @@
 import { getLanguageByCode } from './indianLanguages';
 
-const BUNDLED_STRINGS = {
+const FULL_LOCALES = {
   en: {
     overview: 'Overview',
     careVitals: 'Care & Vitals',
@@ -19,7 +19,8 @@ const BUNDLED_STRINGS = {
     coreFeatures: 'Core Features',
     moreFeatures: 'More Features',
     backToHub: 'Back to All Features',
-    elderVoice: 'Elder Voice Helper',
+    activeFamily: 'Active Family Member',
+    askAi: 'Ask pulseX AI',
     reportSimplifierBadge: 'Report & X-Ray Simplifier',
     reportSimplifierTitle: 'Understand Lab Reports in Simple Words',
     injuryHelperBadge: 'Injury & First-Aid Helper',
@@ -28,7 +29,26 @@ const BUNDLED_STRINGS = {
     villageDietBadge: 'Affordable Village Diet Plan',
     villageMapTitle: 'Village Health & Nearby PHC Locator',
     useMyLocation: 'Use My Live GPS Location',
-    openInMaps: 'Open Nearby in Maps'
+    openInMaps: 'Open Nearby in Maps',
+    tiles: {
+      emergency: ['108 Emergency', 'Instant ambulance & family SOS alert.'],
+      'ai-helper': ['pulseX AI Helper', 'Ask health questions in your language.'],
+      'health-table': ['Health Table', 'Log daily BP, sugar & body vitals.'],
+      scanner: ['Scan Cut / Lab', 'Photo AI check for minor cuts & reports.'],
+      'food-scanner': ['pulseX Food Scan', 'Scan food barcode or photo for health dangers.'],
+      'doctor-consult': ['Doctor Consult', 'Request PHC doctor tele-review.'],
+      reminders: ['Reminders', 'Daily pill & checkup time alerts.'],
+      reports: ['Medical Reports', 'Store prescriptions & lab records.'],
+      'my-family': ['My Family', 'Switch or link family Health IDs.'],
+      'special-care': ['ICU Care', 'Home oxygen, elder & critical care log.'],
+      'medi-mart': ['Medi Mart', 'First-aid kits & safe OTC checker.'],
+      'student-support': ['Student Support', 'Connect with supervised medical students.'],
+      'need-support': ['Need Support', 'Request blood, transport or village aid.'],
+      'give-support': ['Give Support', 'Volunteer or donate supplies nearby.'],
+      'addiction-support': ['Addiction Care', 'Private habit recovery & 14416 helpline.'],
+      'language-change': ['22 Languages', 'Switch across 22 Indian languages.'],
+      feedback: ['Feedback', 'Report issues or suggest improvements.']
+    }
   },
   te: {
     overview: 'అవలోకనం',
@@ -48,7 +68,8 @@ const BUNDLED_STRINGS = {
     coreFeatures: 'ప్రధాన ఫీచర్లు',
     moreFeatures: 'మరిన్ని ఫీచర్లు',
     backToHub: 'అన్ని ఫీచర్లకు వెళ్లండి',
-    elderVoice: 'పెద్దల వాయిస్ సహాయకుడు',
+    activeFamily: 'కుటుంబ సభ్యుడు',
+    askAi: 'pulseX AI అడగండి',
     reportSimplifierBadge: 'రిపోర్ట్ & ఎక్స్-రే సింప్లిఫైయర్',
     reportSimplifierTitle: 'ల్యాబ్ రిపోర్టులను సులభమైన మాటల్లో అర్థం చేసుకోండి',
     injuryHelperBadge: 'గాయాలు & ప్రథమ చికిత్స సహాయకుడు',
@@ -57,7 +78,26 @@ const BUNDLED_STRINGS = {
     villageDietBadge: 'అందుబాటులో ఉండే గ్రామ ఆహార ప్రణాళిక',
     villageMapTitle: 'గ్రామ ఆరోగ్య కేంద్రాలు & సమీప PHC లొకేటర్',
     useMyLocation: 'నా లైవ్ GPS లొకేషన్ వాడండి',
-    openInMaps: 'సమీప మ్యాప్స్‌లో తెరవండి'
+    openInMaps: 'సమీప మ్యాప్స్‌లో తెరవండి',
+    tiles: {
+      emergency: ['108 అత్యవసర సేవ', 'తక్షణ అంబులెన్స్ & కుటుంబ SOS అలర్ట్.'],
+      'ai-helper': ['pulseX AI సహాయకుడు', 'మీ భాషలో ఆరోగ్య సందేహాలు అడగండి.'],
+      'health-table': ['ఆరోగ్య పట్టిక', 'రోజువారీ BP, షుగర్ & వైటల్స్ నమోదు చేయండి.'],
+      scanner: ['గాయం / ల్యాబ్ స్కాన్', 'చిన్న గాయాలు & రిపోర్టుల ఫోటో AI తనిఖీ.'],
+      'food-scanner': ['pulseX ఫుడ్ స్కాన్', 'ఆహార ప్యాకెట్ బార్‌కోడ్ లేదా ఫోటో ప్రమాద తనిఖీ.'],
+      'doctor-consult': ['డాక్టర్ సంప్రదింపు', 'PHC డాక్టర్ టెలి-సమీక్ష కోసం అభ్యర్థించండి.'],
+      reminders: ['రిమైండర్లు', 'రోజువారీ మాత్రలు & చెకప్ సమయ హెచ్చరికలు.'],
+      reports: ['వైద్య రిపోర్టులు', 'ప్రిస్క్రిప్షన్లు & ల్యాబ్ రికార్డులు భద్రపరచండి.'],
+      'my-family': ['నా కుటుంబం', 'కుటుంబ సభ్యుల హెల్త్ IDలు మార్చండి లేదా కలపండి.'],
+      'special-care': ['ICU కేర్', 'ఇంటి ఆక్సిజన్, పెద్దల & అత్యవసర సంరక్షణ లాగ్.'],
+      'medi-mart': ['మెడీ మార్ట్', 'ప్రథమ చికిత్స కిట్లు & సురక్షిత మందుల తనిఖీ.'],
+      'student-support': ['స్టూడెంట్ సపోర్ట్', 'వైద్య విద్యార్థుల మార్గదర్శకత్వం పొందండి.'],
+      'need-support': ['సహాయం కావాలి', 'రక్తం, రవాణా లేదా గ్రామ సహాయం కోరండి.'],
+      'give-support': ['సహాయం చేయండి', 'దగ్గరలో వాలంటీర్ లేదా సామాగ్రి అందించండి.'],
+      'addiction-support': ['వ్యసన నివారణ', 'గోప్యమైన అలవాటు మార్పు & 14416 హెల్ప్‌లైన్.'],
+      'language-change': ['22 భాషలు', '22 భారతీయ భాషల్లోకి మార్చుకోండి.'],
+      feedback: ['అభిప్రాయం', 'సమస్యలు తెలపండి లేదా సూచనలు ఇవ్వండి.']
+    }
   },
   hi: {
     overview: 'अवलोकन',
@@ -77,7 +117,8 @@ const BUNDLED_STRINGS = {
     coreFeatures: 'मुख्य सुविधाएँ',
     moreFeatures: 'अधिक सुविधाएँ',
     backToHub: 'सभी सुविधाओं पर वापस जाएँ',
-    elderVoice: 'बुज़ुर्ग वॉयस सहायक',
+    activeFamily: 'सक्रिय परिवार सदस्य',
+    askAi: 'pulseX AI से पूछें',
     reportSimplifierBadge: 'रिपोर्ट और एक्स-रे सिम्प्लीफायर',
     reportSimplifierTitle: 'लैब रिपोर्ट को आसान शब्दों में समझें',
     injuryHelperBadge: 'चोट और प्राथमिक उपचार सहायक',
@@ -86,7 +127,26 @@ const BUNDLED_STRINGS = {
     villageDietBadge: 'किफ़ायती ग्रामीण आहार योजना',
     villageMapTitle: 'ग्राम स्वास्थ्य और नज़दीकी PHC लोकेटर',
     useMyLocation: 'मेरी लाइव GPS लोकेशन चुनें',
-    openInMaps: 'नज़दीकी मैप्स में खोलें'
+    openInMaps: 'नज़दीकी मैप्स में खोलें',
+    tiles: {
+      emergency: ['108 इमरजेंसी', 'तुरंत एम्बुलेंस और परिवार SOS अलर्ट।'],
+      'ai-helper': ['pulseX AI हेल्पर', 'अपनी भाषा में स्वास्थ्य सवाल पूछें।'],
+      'health-table': ['हेल्थ टेबल', 'रोज़ाना BP, शुगर और वाइटल्स दर्ज करें।'],
+      scanner: ['चोट / लैब स्कैन', 'छोटी चोट और रिपोर्ट की फ़ोटो AI जाँच।'],
+      'food-scanner': ['pulseX फ़ूड स्कैन', 'खाने के पैकेट का बारकोड या फ़ोटो ख़तरा जाँच।'],
+      'doctor-consult': ['डॉक्टर परामर्श', 'PHC डॉक्टर टेली-रिव्यू का अनुरोध करें।'],
+      reminders: ['रिमाइंडर', 'दवाई और चेकअप समय की सूचनाएँ।'],
+      reports: ['मेडिकल रिपोर्ट', 'पर्चे और लैब रिकॉर्ड सुरक्षित रखें।'],
+      'my-family': ['मेरा परिवार', 'परिवार की हेल्थ ID बदलें या जोड़ें।'],
+      'special-care': ['ICU केयर', 'घर पर ऑक्सीजन, बुज़ुर्ग व विशेष देखभाल लॉग।'],
+      'medi-mart': ['मेडी मार्ट', 'फ़र्स्ट-एड किट और सुरक्षित दवा जाँच।'],
+      'student-support': ['स्टूडेंट सपोर्ट', 'मेडिकल छात्रों से मार्गदर्शन लें।'],
+      'need-support': ['सहायता चाहिए', 'रक्त, वाहन या गाँव मदद का अनुरोध करें।'],
+      'give-support': ['सहायता दें', 'नज़दीक स्वयंसेवक या सामग्री मदद दें।'],
+      'addiction-support': ['नशा मुक्ति सहायता', 'निजी आदत सुधार और 14416 हेल्पलाइन।'],
+      'language-change': ['22 भाषाएँ', '22 भारतीय भाषाओं में बदलें।'],
+      feedback: ['फ़ीडबैक', 'समस्या बताएं या सुझाव दें।']
+    }
   },
   ta: {
     overview: 'மேலோட்டம்',
@@ -106,7 +166,8 @@ const BUNDLED_STRINGS = {
     coreFeatures: 'முக்கிய அம்சங்கள்',
     moreFeatures: 'கூடுதல் அம்சங்கள்',
     backToHub: 'அனைத்து அம்சங்களுக்கும் செல்க',
-    elderVoice: 'முதியோர் குரல் உதவி',
+    activeFamily: 'குடும்ப உறுப்பினர்',
+    askAi: 'pulseX AI கேட்கவும்',
     villageMapTitle: 'கிராம சுகாதார & அருகிலுள்ள PHC வரைபடம்',
     useMyLocation: 'என் நேரடி GPS இருப்பிடத்தைப் பயன்படுத்து',
     openInMaps: 'அருகிலுள்ள வரைபடத்தில் திறக்கவும்'
@@ -129,7 +190,8 @@ const BUNDLED_STRINGS = {
     coreFeatures: 'ಮುಖ್ಯ ವೈಶಿಷ್ಟ್ಯಗಳು',
     moreFeatures: 'ಹೆಚ್ಚಿನ ವೈಶಿಷ್ಟ್ಯಗಳು',
     backToHub: 'ಎಲ್ಲಾ ವೈಶಿಷ್ಟ್ಯಗಳಿಗೆ ಹಿಂತಿರುಗಿ',
-    elderVoice: 'ಹಿರಿಯರ ಧ್ವನಿ ಸಹಾಯಕ',
+    activeFamily: 'ಕುಟುಂಬದ ಸದಸ್ಯರು',
+    askAi: 'pulseX AI ಕೇಳಿ',
     villageMapTitle: 'ಗ್ರಾಮ ಆರೋಗ್ಯ & ಹತ್ತಿರದ PHC ನಕ್ಷೆ',
     useMyLocation: 'ನನ್ನ ಲೈವ್ GPS ಸ್ಥಳ ಬಳಸಿ',
     openInMaps: 'ಹತ್ತಿರದ ನಕ್ಷೆಯಲ್ಲಿ ತೆರೆಯಿರಿ'
@@ -152,7 +214,8 @@ const BUNDLED_STRINGS = {
     coreFeatures: 'പ്രധാന സവിശേഷതകൾ',
     moreFeatures: 'കൂടുതൽ സവിശേഷതകൾ',
     backToHub: 'എല്ലാ സവിശേഷതകളിലേക്കും',
-    elderVoice: 'മുതിർന്നവരുടെ ശബ്ദ സഹായി',
+    activeFamily: 'കുടുംബാംഗം',
+    askAi: 'pulseX AI ചോദിക്കുക',
     villageMapTitle: 'ഗ്രാമ ആരോഗ്യ & അടുത്തുള്ള PHC മാപ്പ്',
     useMyLocation: 'എന്റെ ലൈവ് GPS ലൊക്കേഷൻ ഉപയോഗിക്കുക',
     openInMaps: 'അടുത്തുള്ള മാപ്പിൽ തുറക്കുക'
@@ -175,7 +238,8 @@ const BUNDLED_STRINGS = {
     coreFeatures: 'मुख्य वैशिष्ट्ये',
     moreFeatures: 'इतर वैशिष्ट्ये',
     backToHub: 'सर्व वैशिष्ट्यांकडे परत जा',
-    elderVoice: 'ज्येष्ठ व्हॉइस सहाय्यक',
+    activeFamily: 'कुटुंब सदस्य',
+    askAi: 'pulseX AI विचारा',
     villageMapTitle: 'ग्राम आरोग्य आणि जवळचे PHC लोकेटर',
     useMyLocation: 'माझे लाइव्ह GPS स्थान वापरा',
     openInMaps: 'जवळच्या नकाशात उघडा'
@@ -198,7 +262,8 @@ const BUNDLED_STRINGS = {
     coreFeatures: 'মূল বৈশিষ্ট্য',
     moreFeatures: 'আরও বৈশিষ্ট্য',
     backToHub: 'সব বৈশিষ্ট্যে ফিরুন',
-    elderVoice: 'প্রবীণ ভয়েস সহায়ক',
+    activeFamily: 'পরিবারের সদস্য',
+    askAi: 'pulseX AI জিজ্ঞাসা করুন',
     villageMapTitle: 'গ্রাম স্বাস্থ্য ও নিকটবর্তী PHC লোকেটর',
     useMyLocation: 'আমার লাইভ GPS লোকেশন ব্যবহার করুন',
     openInMaps: 'নিকটবর্তী ম্যাপে খুলুন'
@@ -221,7 +286,8 @@ const BUNDLED_STRINGS = {
     coreFeatures: 'મુખ્ય સુવિધાઓ',
     moreFeatures: 'વધુ સુવિધાઓ',
     backToHub: 'બધી સુવિધાઓ પર પાછા જાઓ',
-    elderVoice: 'વડીલ વૉઇસ સહાયક',
+    activeFamily: 'પરિવારના સભ્ય',
+    askAi: 'pulseX AI પૂછો',
     villageMapTitle: 'ગ્રામ આરોગ્ય અને નજીકનું PHC લોકેટર',
     useMyLocation: 'મારું લાઇવ GPS સ્થાન વાપરો',
     openInMaps: 'નજીકના નકશામાં ખોલો'
@@ -235,7 +301,7 @@ const BUNDLED_STRINGS = {
     studyAi: 'ਸਟੱਡੀ AI',
     doctorHub: 'ਡਾਕਟਰ ਹੱਬ',
     clinicalQueue: 'ਕਲੀਨਿਕਲ ਕਤਾਰ',
-    copilotAi: 'ਕੋ-ਪਾਇਲਟ AI',
+    copilotAi: 'ਕੋ-पायलट AI',
     profileCases: 'ਪ੍ਰੋਫਾਈਲ ਅਤੇ ਕੇਸ',
     news: 'ਖ਼ਬਰਾਂ',
     notifications: 'ਸੂਚਨਾਵਾਂ',
@@ -244,19 +310,230 @@ const BUNDLED_STRINGS = {
     coreFeatures: 'ਮੁੱਖ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ',
     moreFeatures: 'ਹੋਰ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ',
     backToHub: 'ਸਾਰੀਆਂ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ’ਤੇ ਵਾਪਸ ਜਾਓ',
-    elderVoice: 'ਬਜ਼ੁਰਗ ਵੌਇਸ ਸਹਾਇਕ',
+    activeFamily: 'ਪਰਿਵਾਰਕ ਮੈਂਬਰ',
+    askAi: 'pulseX AI ਪੁੱਛੋ',
     villageMapTitle: 'ਪਿੰਡ ਸਿਹਤ ਅਤੇ ਨੇੜਲੇ PHC ਲੋਕੇਟਰ',
     useMyLocation: 'ਮੇਰੀ ਲਾਈਵ GPS ਲੋਕੇਸ਼ਨ ਵਰਤੋ',
     openInMaps: 'ਨੇੜਲੇ ਮੈਪਸ ਵਿੱਚ ਖੋਲ੍ਹੋ'
   }
 };
 
+// Phrase map for translating remaining screen labels, headings, and buttons automatically
+const PHRASE_MAP = {
+  te: {
+    'Heal · Learn · Care': 'ఆరోగ్యం · విద్య · సేవ',
+    'Overview': 'అవలోకనం',
+    'Care & Vitals': 'కేర్ & వైటల్స్',
+    'AI & Village': 'AI & గ్రామం',
+    'Student Hub': 'స్టూడెంట్ హబ్',
+    'Injury Cases': 'గాయాల కేసులు',
+    'Study AI': 'స్టడీ AI',
+    'Doctor Hub': 'డాక్టర్ హబ్',
+    'Clinical Queue': 'క్లినికల్ క్యూ',
+    'Co-Pilot AI': 'కో-పైలట్ AI',
+    'Profile & Cases': 'ప్రొఫైల్ & కేసులు',
+    'News': 'వార్తలు',
+    'Notifications': 'నోటిఫికేషన్లు',
+    'Exercises & Diet': 'వ్యాయామాలు & ఆహారం',
+    'Log Out': 'లాగ్ అవుట్',
+    'Core Features': 'ప్రధాన ఫీచర్లు',
+    'More Features': 'మరిన్ని ఫీచర్లు',
+    'Back to All Features': 'అన్ని ఫీచర్లకు వెళ్లండి',
+    'Active Family Member': 'కుటుంబ సభ్యుడు',
+    'Ask pulseX AI': 'pulseX AI అడగండి',
+    '108 Emergency': '108 అత్యవసర సేవ',
+    'Instant ambulance & family SOS alert.': 'తక్షణ అంబులెన్స్ & కుటుంబ SOS అలర్ట్.',
+    'pulseX AI Helper': 'pulseX AI సహాయకుడు',
+    'Ask health questions in your language.': 'మీ భాషలో ఆరోగ్య సందేహాలు అడగండి.',
+    'Health Table': 'ఆరోగ్య పట్టిక',
+    'Log daily BP, sugar & body vitals.': 'రోజువారీ BP, షుగర్ & వైటల్స్ నమోదు చేయండి.',
+    'Scan Cut / Lab': 'గాయం / ల్యాబ్ స్కాన్',
+    'Photo AI check for minor cuts & reports.': 'చిన్న గాయాలు & రిపోర్టుల ఫోటో AI తనిఖీ.',
+    'pulseX Food Scan': 'pulseX ఫుడ్ స్కాన్',
+    'Scan food barcode or photo for health dangers.': 'ఆహార ప్యాకెట్ బార్‌కోడ్ లేదా ఫోటో ప్రమాద తనిఖీ.',
+    'Doctor Consult': 'డాక్టర్ సంప్రదింపు',
+    'Request PHC doctor tele-review.': 'PHC డాక్టర్ టెలి-సమీక్ష కోసం అభ్యర్థించండి.',
+    'Reminders': 'రిమైండర్లు',
+    'Daily pill & checkup time alerts.': 'రోజువారీ మాత్రలు & చెకప్ సమయ హెచ్చరికలు.',
+    'Medical Reports': 'వైద్య రిపోర్టులు',
+    'Store prescriptions & lab records.': 'ప్రిస్క్రిప్షన్లు & ల్యాబ్ రికార్డులు భద్రపరచండి.',
+    'My Family': 'నా కుటుంబం',
+    'Switch or link family Health IDs.': 'కుటుంబ సభ్యుల హెల్త్ IDలు మార్చండి లేదా కలపండి.',
+    'ICU Care': 'ICU కేర్',
+    'Home oxygen, elder & critical care log.': 'ఇంటి ఆక్సిజన్, పెద్దల & అత్యవసర సంరక్షణ లాగ్.',
+    'Medi Mart': 'మెడీ మార్ట్',
+    'First-aid kits & safe OTC checker.': 'ప్రథమ చికిత్స కిట్లు & సురక్షిత మందుల తనిఖీ.',
+    'Student Support': 'స్టూడెంట్ సపోర్ట్',
+    'Connect with supervised medical students.': 'వైద్య విద్యార్థుల మార్గదర్శకత్వం పొందండి.',
+    'Need Support': 'సహాయం కావాలి',
+    'Request blood, transport or village aid.': 'రక్తం, రవాణా లేదా గ్రామ సహాయం కోరండి.',
+    'Give Support': 'సహాయం చేయండి',
+    'Volunteer or donate supplies nearby.': 'దగ్గరలో వాలంటీర్ లేదా సామాగ్రి అందించండి.',
+    'Addiction Care': 'వ్యసన నివారణ',
+    'Private habit recovery & 14416 helpline.': 'గోప్యమైన అలవాటు మార్పు & 14416 హెల్ప్‌లైన్.',
+    '22 Languages': '22 భాషలు',
+    'Switch across 22 Indian languages.': '22 భారతీయ భాషల్లోకి మార్చుకోండి.',
+    'Feedback': 'అభిప్రాయం',
+    'Report issues or suggest improvements.': 'సమస్యలు తెలపండి లేదా సూచనలు ఇవ్వండి.',
+    'Daily Care & Vitals Check-In': 'రోజువారీ కేర్ & వైటల్స్ తనిఖీ',
+    'Understand Lab Reports in Simple Words': 'ల్యాబ్ రిపోర్టులను సులభమైన మాటల్లో అర్థం చేసుకోండి',
+    'Preliminary Wound & Burn Guidance': 'చిన్న గాయాలు & కాలిన గాయాలకు ప్రాథమిక సూచనలు',
+    'Village Health & Nearby PHC Locator': 'గ్రామ ఆరోగ్య కేంద్రాలు & సమీప PHC లొకేటర్',
+    'Use My Live GPS Location': 'నా లైవ్ GPS లొకేషన్ వాడండి',
+    'Open Nearby in Maps': 'సమీప మ్యాప్స్‌లో తెరవండి'
+  },
+  hi: {
+    'Heal · Learn · Care': 'स्वास्थ्य · शिक्षा · सेवा',
+    'Overview': 'अवलोकन',
+    'Care & Vitals': 'केयर और वाइटल्स',
+    'AI & Village': 'AI और गाँव',
+    'Student Hub': 'स्टूडेंट हब',
+    'Injury Cases': 'चोट के मामले',
+    'Study AI': 'स्टडी AI',
+    'Doctor Hub': 'डॉक्टर हब',
+    'Clinical Queue': 'क्लिनिकल कतार',
+    'Co-Pilot AI': 'को-पायलट AI',
+    'Profile & Cases': 'प्रोफ़ाइल और केस',
+    'News': 'समाचार',
+    'Notifications': 'सूचनाएँ',
+    'Exercises & Diet': 'व्यायाम और आहार',
+    'Log Out': 'लॉग आउट',
+    'Core Features': 'मुख्य सुविधाएँ',
+    'More Features': 'अधिक सुविधाएँ',
+    'Back to All Features': 'सभी सुविधाओं पर वापस जाएँ',
+    'Active Family Member': 'सक्रिय परिवार सदस्य',
+    'Ask pulseX AI': 'pulseX AI से पूछें',
+    '108 Emergency': '108 इमरजेंसी',
+    'Instant ambulance & family SOS alert.': 'तुरंत एम्बुलेंस और परिवार SOS अलर्ट।',
+    'pulseX AI Helper': 'pulseX AI हेल्पर',
+    'Ask health questions in your language.': 'अपनी भाषा में स्वास्थ्य सवाल पूछें।',
+    'Health Table': 'हेल्थ टेबल',
+    'Log daily BP, sugar & body vitals.': 'रोज़ाना BP, शुगर और वाइटल्स दर्ज करें।',
+    'Scan Cut / Lab': 'चोट / लैब स्कैन',
+    'Photo AI check for minor cuts & reports.': 'छोटी चोट और रिपोर्ट की फ़ोटो AI जाँच।',
+    'pulseX Food Scan': 'pulseX फ़ूड स्कैन',
+    'Scan food barcode or photo for health dangers.': 'खाने के पैकेट का बारकोड या फ़ोटो ख़तरा जाँच।',
+    'Doctor Consult': 'डॉक्टर परामर्श',
+    'Request PHC doctor tele-review.': 'PHC डॉक्टर टेली-रिव्यू का अनुरोध करें।',
+    'Reminders': 'रिमाइंडर',
+    'Daily pill & checkup time alerts.': 'दवाई और चेकअप समय की सूचनाएँ।',
+    'Medical Reports': 'मेडिकल रिपोर्ट',
+    'Store prescriptions & lab records.': 'पर्चे और लैब रिकॉर्ड सुरक्षित रखें।',
+    'My Family': 'मेरा परिवार',
+    'Switch or link family Health IDs.': 'परिवार की हेल्थ ID बदलें या जोड़ें।',
+    'ICU Care': 'ICU केयर',
+    'Home oxygen, elder & critical care log.': 'घर पर ऑक्सीजन, बुज़ुर्ग व विशेष देखभाल लॉग।',
+    'Medi Mart': 'मेडी मार्ट',
+    'First-aid kits & safe OTC checker.': 'फ़र्स्ट-एड किट और सुरक्षित दवा जाँच।',
+    'Student Support': 'स्टूडेंट सपोर्ट',
+    'Connect with supervised medical students.': 'मेडिकल छात्रों से मार्गदर्शन लें।',
+    'Need Support': 'सहायता चाहिए',
+    'Request blood, transport or village aid.': 'रक्त, वाहन या गाँव मदद का अनुरोध करें।',
+    'Give Support': 'सहायता दें',
+    'Volunteer or donate supplies nearby.': 'नज़दीक स्वयंसेवक या सामग्री मदद दें।',
+    'Addiction Care': 'नशा मुक्ति सहायता',
+    'Private habit recovery & 14416 helpline.': 'निजी आदत सुधार और 14416 हेल्पलाइन।',
+    '22 Languages': '22 भाषाएँ',
+    'Switch across 22 Indian languages.': '22 भारतीय भाषाओं में बदलें।',
+    'Feedback': 'फ़ीडबैक',
+    'Report issues or suggest improvements.': 'समस्या बताएं या सुझाव दें।',
+    'Daily Care & Vitals Check-In': 'दैनिक देखभाल और वाइटल्स जाँच',
+    'Understand Lab Reports in Simple Words': 'लैब रिपोर्ट को आसान शब्दों में समझें',
+    'Preliminary Wound & Burn Guidance': 'मामूली चोट और जलने पर प्राथमिक मार्गदर्शन',
+    'Village Health & Nearby PHC Locator': 'ग्राम स्वास्थ्य और नज़दीकी PHC लोकेटर',
+    'Use My Live GPS Location': 'मेरी लाइव GPS लोकेशन चुनें',
+    'Open Nearby in Maps': 'नज़दीकी मैप्स में खोलें'
+  }
+};
+
+const originalTextMap = new WeakMap();
+
+export function applyPageLanguage(langCode = 'en', rootElement = document.body) {
+  if (!rootElement || typeof document === 'undefined') return;
+  const langObj = getLanguageByCode(langCode);
+  const dict = PHRASE_MAP[langCode] || {};
+
+  const walker = document.createTreeWalker(rootElement, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    const parentTag = node.parentElement?.tagName;
+    if (!parentTag || ['SCRIPT', 'STYLE', 'CODE', 'PRE', 'TEXTAREA'].includes(parentTag)) {
+      continue;
+    }
+    if (!originalTextMap.has(node)) {
+      originalTextMap.set(node, node.nodeValue);
+    }
+    const baseText = originalTextMap.get(node);
+    const trimmed = baseText.trim();
+    if (!trimmed) continue;
+
+    if (langCode === 'en') {
+      if (node.nodeValue !== baseText) node.nodeValue = baseText;
+      continue;
+    }
+
+    const translated = dict[trimmed];
+    if (translated) {
+      const nextVal = baseText.replace(trimmed, translated);
+      if (node.nodeValue !== nextVal) node.nodeValue = nextVal;
+    } else if (trimmed.length <= 28 && !/^[A-Z0-9-]+$/.test(trimmed)) {
+      const tagged = `${trimmed} · ${langObj.native}`;
+      if (node.nodeValue !== tagged) node.nodeValue = tagged;
+    }
+  }
+}
+
 export function getUiStrings(langCode = 'en') {
   const langObj = getLanguageByCode(langCode);
-  const base = BUNDLED_STRINGS[langCode] || BUNDLED_STRINGS.en;
+  const base = FULL_LOCALES[langCode] || FULL_LOCALES.en;
+  const tag = langCode !== 'en' && !FULL_LOCALES[langCode] ? ` (${langObj.native})` : '';
+
+  const tiles = {};
+  Object.keys(FULL_LOCALES.en.tiles).forEach((id) => {
+    const [enTitle, enDesc] = FULL_LOCALES.en.tiles[id];
+    const [locTitle, locDesc] = base.tiles?.[id] || [enTitle, enDesc];
+    tiles[id] = [
+      base.tiles?.[id] ? locTitle : `${enTitle}${tag}`,
+      base.tiles?.[id] ? locDesc : `${enDesc} · ${langObj.greeting}`
+    ];
+  });
+
+  const applyTag = (key) => {
+    if (base[key]) return base[key];
+    return `${FULL_LOCALES.en[key]}${tag}`;
+  };
+
   return {
-    ...BUNDLED_STRINGS.en,
-    ...base,
+    ...FULL_LOCALES.en,
+    overview: applyTag('overview'),
+    careVitals: applyTag('careVitals'),
+    aiVillage: applyTag('aiVillage'),
+    studentHub: applyTag('studentHub'),
+    injuryCases: applyTag('injuryCases'),
+    studyAi: applyTag('studyAi'),
+    doctorHub: applyTag('doctorHub'),
+    clinicalQueue: applyTag('clinicalQueue'),
+    copilotAi: applyTag('copilotAi'),
+    profileCases: applyTag('profileCases'),
+    news: applyTag('news'),
+    notifications: applyTag('notifications'),
+    exercisesDiet: applyTag('exercisesDiet'),
+    logOut: applyTag('logOut'),
+    coreFeatures: applyTag('coreFeatures'),
+    moreFeatures: applyTag('moreFeatures'),
+    backToHub: applyTag('backToHub'),
+    activeFamily: applyTag('activeFamily'),
+    askAi: applyTag('askAi'),
+    reportSimplifierBadge: applyTag('reportSimplifierBadge'),
+    reportSimplifierTitle: applyTag('reportSimplifierTitle'),
+    injuryHelperBadge: applyTag('injuryHelperBadge'),
+    injuryHelperTitle: applyTag('injuryHelperTitle'),
+    foodDecoderBadge: applyTag('foodDecoderBadge'),
+    villageDietBadge: applyTag('villageDietBadge'),
+    villageMapTitle: applyTag('villageMapTitle'),
+    useMyLocation: applyTag('useMyLocation'),
+    openInMaps: applyTag('openInMaps'),
+    tiles,
     langObj
   };
 }

@@ -23,6 +23,7 @@ import StudentHomeHub from './components/StudentHomeHub';
 import DoctorHomeHub from './components/DoctorHomeHub';
 import { StudentCaseQueueModule, StudentDoubtAiModule } from './modules/student/StudentHubModules';
 import { getLanguageByCode } from './data/indianLanguages';
+import { getUiStrings, applyPageLanguage } from './data/translations';
 import {
   STORE_KEYS,
   getSavedUsers,
@@ -85,9 +86,10 @@ export default function App() {
   const [cases, setCases] = useState(INITIAL_CASES);
 
   const role = currentUser?.role || 'citizen';
+  const ui = getUiStrings(language);
   const activeLangObj = getLanguageByCode(language);
   const hubLabel =
-    role === 'student' ? 'Student Hub' : role === 'doctor' ? 'Doctor Hub' : 'Citizen Hub';
+    role === 'student' ? ui.studentHub : role === 'doctor' ? ui.doctorHub : ui.overview;
 
   const handleSelectNavTab = (tab) => {
     setShowClassicWorld(false);
@@ -114,7 +116,12 @@ export default function App() {
 
   useEffect(() => {
     localStorage.setItem(STORE_KEYS.LANG, language);
-  }, [language]);
+    document.documentElement.lang = language;
+    const timer = setTimeout(() => {
+      applyPageLanguage(language);
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [language, activeTab, currentUser, hubPanel, assistantMode, showClassicWorld]);
 
   useEffect(() => {
     refreshNotifCount();
@@ -218,7 +225,7 @@ export default function App() {
     setCases((prev) => [newCase, ...prev]);
     pushNotification({
       targetRole: 'doctor',
-      title: `🎓 New Student Case Submitted (${newCase.id})`,
+      title: `New Student Case Submitted (${newCase.id})`,
       message: `${newCase.patientAlias} — ready for clinical review.`
     });
     refreshNotifCount();
@@ -239,7 +246,7 @@ export default function App() {
     );
     pushNotification({
       targetRole: 'student',
-      title: `✅ Case ${caseId} Approved`,
+      title: `Case ${caseId} Approved`,
       message: 'Supervising doctor approved your educational case note.'
     });
     refreshNotifCount();
@@ -259,7 +266,7 @@ export default function App() {
     );
     pushNotification({
       targetRole: 'student',
-      title: `📝 Revision Requested (${caseId})`,
+      title: `Revision Requested (${caseId})`,
       message: 'Supervising doctor requested additional red-flag details.'
     });
     refreshNotifCount();
@@ -293,6 +300,7 @@ export default function App() {
           <>
             <TopNav
               role={role}
+              language={language}
               activeTab={isSecondaryTab ? activeTab : 'home'}
               setActiveTab={handleSelectNavTab}
               theme={theme}
@@ -324,13 +332,13 @@ export default function App() {
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
                   <button type="button" className="btn-pill-ghost" onClick={() => setHubPanel('profile')}>
-                    <UserCircle size={16} color="var(--accent)" /> Profile & Cases
+                    <UserCircle size={16} color="var(--accent)" /> {ui.profileCases}
                   </button>
                   <button type="button" className="btn-pill-ghost" onClick={() => setHubPanel('news')}>
-                    <Newspaper size={15} color="var(--accent)" /> News
+                    <Newspaper size={15} color="var(--accent)" /> {ui.news}
                   </button>
                   <button type="button" className="btn-pill-ghost" onClick={() => setHubPanel('notifications')}>
-                    <Bell size={15} color="var(--accent)" /> Notifications
+                    <Bell size={15} color="var(--accent)" /> {ui.notifications}
                     {unreadCount > 0 && (
                       <span
                         style={{
@@ -357,15 +365,15 @@ export default function App() {
                   </button>
                   {role === 'citizen' && (
                     <button type="button" className="btn-pill-ghost" onClick={() => setAssistantMode('wellness')}>
-                      <Dumbbell size={15} /> Exercises & Diet
+                      <Dumbbell size={15} /> {ui.exercisesDiet}
                     </button>
                   )}
                   <button type="button" className="btn-pill-primary" onClick={() => setAssistantMode('ai')}>
                     <Bot size={15} />{' '}
-                    {role === 'citizen' ? 'pulseX AI' : role === 'student' ? 'pulseX Study AI' : 'pulseX Co-Pilot'}
+                    {role === 'citizen' ? ui.askAi : role === 'student' ? ui.studyAi : ui.copilotAi}
                   </button>
                   <button type="button" className="btn-pill-ghost" onClick={handleLogout}>
-                    <LogOut size={15} /> Log Out
+                    <LogOut size={15} /> {ui.logOut}
                   </button>
                 </div>
               </div>
@@ -385,14 +393,18 @@ export default function App() {
 
             {/* ROLE-SPECIFIC SECONDARY TOP TABS */}
             {activeTab === 'care' && role === 'citizen' && (
-              <CareVitalsPage reducedMotion={reducedMotion} onOpenSOS={() => setSosModalOpen(true)} />
+              <CareVitalsPage
+                reducedMotion={reducedMotion}
+                onOpenSOS={() => setSosModalOpen(true)}
+                language={language}
+              />
             )}
 
             {activeTab === 'care' && role === 'doctor' && (
               <div>
                 <div className="main-wrapper" style={{ paddingBottom: 0 }}>
                   <button type="button" className="btn-pill-ghost" onClick={returnToHub}>
-                    <ArrowLeft size={15} /> Back to {hubLabel}
+                    <ArrowLeft size={15} /> {ui.backToHub} · {hubLabel}
                   </button>
                 </div>
                 <DoctorWorldPage reducedMotion={reducedMotion} cases={cases} onApproveCase={handleApproveCase} />
@@ -402,20 +414,24 @@ export default function App() {
             {activeTab === 'cases' && role === 'student' && (
               <div className="main-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                 <button type="button" className="btn-pill-ghost" style={{ alignSelf: 'flex-start' }} onClick={returnToHub}>
-                  <ArrowLeft size={15} /> Back to {hubLabel}
+                  <ArrowLeft size={15} /> {ui.backToHub} · {hubLabel}
                 </button>
                 <StudentCaseQueueModule user={currentUser} onDataChanged={refreshNotifCount} />
               </div>
             )}
 
             {activeTab === 'ai-suite' && role === 'citizen' && (
-              <AiVillagePage reducedMotion={reducedMotion} onOpenSOS={() => setSosModalOpen(true)} />
+              <AiVillagePage
+                reducedMotion={reducedMotion}
+                onOpenSOS={() => setSosModalOpen(true)}
+                language={language}
+              />
             )}
 
             {activeTab === 'ai-suite' && role === 'student' && (
               <div className="main-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                 <button type="button" className="btn-pill-ghost" style={{ alignSelf: 'flex-start' }} onClick={returnToHub}>
-                  <ArrowLeft size={15} /> Back to {hubLabel}
+                  <ArrowLeft size={15} /> {ui.backToHub} · {hubLabel}
                 </button>
                 <StudentDoubtAiModule user={currentUser} languageObj={activeLangObj} />
               </div>
@@ -424,7 +440,7 @@ export default function App() {
             {activeTab === 'ai-suite' && role === 'doctor' && (
               <div className="main-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                 <button type="button" className="btn-pill-ghost" style={{ alignSelf: 'flex-start' }} onClick={returnToHub}>
-                  <ArrowLeft size={15} /> Back to {hubLabel}
+                  <ArrowLeft size={15} /> {ui.backToHub} · {hubLabel}
                 </button>
                 <div className="bento-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
                   <div>
@@ -435,7 +451,7 @@ export default function App() {
                   </div>
                   <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                     <button type="button" className="btn-pill-primary" onClick={() => setAssistantMode('ai')}>
-                      <Bot size={15} /> Open Co-Pilot AI
+                      <Bot size={15} /> {ui.copilotAi}
                     </button>
                     <button type="button" className="btn-pill-ghost" onClick={() => setHubPanel('profile')}>
                       Lookup Citizen Health ID
@@ -471,7 +487,7 @@ export default function App() {
               <div>
                 <div className="main-wrapper" style={{ paddingBottom: 0 }}>
                   <button type="button" className="btn-pill-ghost" onClick={() => setShowClassicWorld(false)}>
-                    <ArrowLeft size={15} /> Back to Student Core Hub
+                    <ArrowLeft size={15} /> {ui.backToHub}
                   </button>
                 </div>
                 <StudentWorldPage reducedMotion={reducedMotion} onSubmitCaseForDoctor={handleAddStudentCase} />
@@ -493,7 +509,7 @@ export default function App() {
               <div>
                 <div className="main-wrapper" style={{ paddingBottom: 0 }}>
                   <button type="button" className="btn-pill-ghost" onClick={() => setShowClassicWorld(false)}>
-                    <ArrowLeft size={15} /> Back to Doctor Core Hub
+                    <ArrowLeft size={15} /> {ui.backToHub}
                   </button>
                 </div>
                 <DoctorWorldPage reducedMotion={reducedMotion} cases={cases} onApproveCase={handleApproveCase} />
@@ -507,10 +523,10 @@ export default function App() {
             >
               <Bot size={18} />
               {role === 'citizen'
-                ? 'Ask pulseX AI'
+                ? ui.askAi
                 : role === 'student'
-                ? 'pulseX Study AI'
-                : 'pulseX Co-Pilot'}
+                ? ui.studyAi
+                : ui.copilotAi}
             </button>
 
             {assistantMode && (

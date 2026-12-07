@@ -8,10 +8,12 @@ import {
   Sparkles,
   PhoneCall,
   CheckCircle2,
-  Languages
+  Languages,
+  Volume2
 } from 'lucide-react';
 import IndianLanguagePicker from './IndianLanguagePicker';
 import { getLanguageByCode } from '../data/indianLanguages';
+import { askHybridHealthAi } from '../data/linkedHealthChain';
 
 export default function RoleAiAssistant({
   user,
@@ -26,6 +28,7 @@ export default function RoleAiAssistant({
   const [panelTab, setPanelTab] = useState(initialMode || 'ai');
   const [showLangBox, setShowLangBox] = useState(false);
   const [input, setInput] = useState('');
+  const [busy, setBusy] = useState(false);
   const [messages, setMessages] = useState([]);
 
   const langObj = getLanguageByCode(language);
@@ -47,7 +50,7 @@ export default function RoleAiAssistant({
       ).length;
       greeting = `Clinical Co-Pilot online. ${pendingCount} student case(s) pending review. Ask me to summarize pending cases, check village packet labels (ORS, pickles, biscuits), or draft patient notes in ${langObj.name}.`;
     }
-    setMessages([{ sender: 'ai', text: greeting }]);
+    setMessages([{ sender: 'ai', text: greeting, source: 'pulseX Ready' }]);
   }, [role, language, user, cases, langObj.greeting, langObj.name, langObj.native]);
 
   const quickPrompts =
@@ -69,72 +72,47 @@ export default function RoleAiAssistant({
           'Check packet: ORS vs sugary drinks & pickles'
         ];
 
-  const generateReply = (question) => {
-    const q = question.toLowerCase();
-    const p = user?.profile || {};
-
-    if (role === 'citizen') {
-      let ans = '';
-      if (q.includes('bmi') || q.includes('weight') || q.includes('obes')) {
-        ans = `With BMI ${p.bmi || 'tracked'}, aim for steady daily habits: walk 25–30 mins, fill half your plate with dal & greens before rice, and replace sugary tea with water or buttermilk.`;
-      } else if (q.includes('diet') || q.includes('sugar') || q.includes('bp') || q.includes('food')) {
-        ans = `Rural Sugar & BP Plate:\n• Morning: Ragi Malt or Idli with Sambar\n• Lunch: Moderate rice + thick Dal, Greens & Curd\n• Snack: Roasted Groundnuts or Sprouts\n• Watch-Out: Cut salty pickles, cream biscuits, and never skip prescribed tablets.`;
-      } else if (q.includes('first aid') || q.includes('cut') || q.includes('burn')) {
-        ans = `Basic First Aid:\n• Minor cut: Wash with clean running water and press gently with a clean cloth.\n• Minor burn: Cool under running tap water for 10–15 mins (never apply toothpaste or butter).\n• Visit a PHC doctor if deep, dirty, or swelling increases.`;
-      } else {
-        ans = `For Age ${p.age || '--'} and BMI ${p.bmi || '--'}, daily movement and regular PHC checkups help most. Tap 108 SOS immediately for chest pain, fainting, or breathing difficulty.`;
-      }
-      if (language !== 'en') {
-        ans = `${langObj.greeting}\n\n${ans}\n\n(${langObj.name} · ${langObj.native} active)`;
-      }
-      return ans;
-    }
-
-    if (role === 'student') {
-      if (q.includes('textbook') || q.includes('differ')) {
-        return `Textbook vs Rural Reality:\nTextbooks present isolated conditions. Rural patients often combine festival fasting, sun labor, missed BP/sugar pills, and shop painkillers — ask about daily routine before assuming non-compliance.`;
-      }
-      if (q.includes('red flag')) {
-        return `Priority Red Flags to Rule Out First:\n1) Neuro: slurred speech, facial droop, one-sided weakness, sudden confusion.\n2) Cardiac/Resp: chest pressure, sweating, breathlessness at rest.\n3) Escalate immediately to the PHC doctor; keep notes non-prescriptive.`;
-      }
-      if (q.includes('quiz')) {
-        return `Clinical Reasoning Quiz:\nA 58M farmer skips morning BP pills while fasting and feels dizzy (BP 162/96, RBS 74 mg/dL).\nQ1: Which 2 urgent causes must you rule out first?\nQ2: What household habit question helps prevent repeat episodes?`;
-      }
-      return `Structured Student Reasoning:\n1. Rule out red flags first.\n2. Map rural triggers (meals, heat, missed tablets, local shop packets).\n3. Write a concise, non-prescriptive observation for supervising doctor review.`;
-    }
-
-    const pending = (cases || []).filter((c) => c.status.toLowerCase().includes('pending'));
-    if (q.includes('summarize') || q.includes('pending') || q.includes('case')) {
-      if (!pending.length) return 'All student cases in the queue are already approved.';
-      return (
-        `Pending Approval Summary (${pending.length}):\n` +
-        pending
-          .map((c) => `• ${c.id} (${c.patientAlias}): ${c.vitals} — ${c.studentNote}`)
-          .join('\n')
-      );
-    }
-    if (q.includes('telugu')) {
-      return `Telugu Patient Note:\n"మీ BP మందులు ప్రతిరోజూ సమయానికి వేసుకోండి. ఉపవాసం ఉన్నా డాక్టర్ సలహా లేకుండా మందులు ఆపకండి. ఉప్పు మరియు ఊరగాయలు తగ్గించండి."`;
-    }
-    if (q.includes('hindi')) {
-      return `Hindi Patient Note:\n"कृपया अपनी BP और शुगर की दवा समय पर लें। बिना डॉक्टर की सलाह के दवा बंद न करें, नमक व अचार कम करें और रोज़ 20 मिनट टहलें।"`;
-    }
-    if (q.includes('ors') || q.includes('packet') || q.includes('pickle') || q.includes('biscuit')) {
-      return `Village Packet Reference:\n• WHO ORS: Safe for rehydration; warn patients not to confuse high-sugar fruit drinks with medical ORS.\n• Pickles/Papads: Very high sodium — frequent hidden trigger for high BP.\n• Cream Biscuits: Refined flour + sugar; suggest roasted chana or groundnuts.`;
-    }
-    return `Clinical Co-Pilot ready: ${pending.length} pending case(s). Ask me to "summarize pending cases", "check ORS/pickles", or "draft Telugu/Hindi note".`;
+  const handleSpeak = (text) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = langObj.locale || 'en-IN';
+    utter.rate = 0.9;
+    window.speechSynthesis.speak(utter);
   };
 
-  const handleSend = (textToSend) => {
+  const handleSend = async (textToSend) => {
     const finalText = (textToSend ?? input).trim();
-    if (!finalText) return;
+    if (!finalText || busy) return;
     setInput('');
-    const reply = generateReply(finalText);
+    setMessages((prev) => [...prev, { sender: 'user', text: finalText }]);
+    setBusy(true);
+
+    const pendingCount = (cases || []).filter((c) =>
+      c.status.toLowerCase().includes('pending')
+    ).length;
+    const enrichedQuestion =
+      role === 'doctor'
+        ? `[Doctor Co-Pilot · Pending Cases: ${pendingCount}] ${finalText}`
+        : finalText;
+
+    const res = await askHybridHealthAi({
+      question: enrichedQuestion,
+      role,
+      languageObj: langObj,
+      healthId: user?.healthId || 'PLX-1001',
+      fallbackUser: user
+    });
+
     setMessages((prev) => [
       ...prev,
-      { sender: 'user', text: finalText },
-      { sender: 'ai', text: reply }
+      {
+        sender: 'ai',
+        text: res.answer,
+        source: res.sourceLabel
+      }
     ]);
+    setBusy(false);
   };
 
   const age = Number(user?.profile?.age) || 32;
@@ -165,6 +143,8 @@ export default function RoleAiAssistant({
     'Evening Snack: Roasted Groundnuts or Sprouts instead of packaged biscuits',
     'Watch-Out: Limit salty pickles, sugary tea refills, and late heavy dinners'
   ];
+
+  const lastAiMessage = [...messages].reverse().find((m) => m.sender === 'ai')?.text || '';
 
   return (
     <div className="aarogya-drawer-backdrop" onClick={onClose}>
@@ -219,14 +199,26 @@ export default function RoleAiAssistant({
         {panelTab === 'ai' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', flex: 1 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="btn-pill-ghost"
-                style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}
-                onClick={() => setShowLangBox((prev) => !prev)}
-              >
-                <Languages size={14} color="var(--accent)" /> Change Language ({langObj.native})
-              </button>
+              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn-pill-ghost"
+                  style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}
+                  onClick={() => setShowLangBox((prev) => !prev)}
+                >
+                  <Languages size={14} color="var(--accent)" /> Change Language ({langObj.native})
+                </button>
+                {lastAiMessage && (
+                  <button
+                    type="button"
+                    className="btn-pill-ghost"
+                    style={{ padding: '0.4rem 0.75rem', fontSize: '0.8rem' }}
+                    onClick={() => handleSpeak(lastAiMessage)}
+                  >
+                    <Volume2 size={14} /> Listen
+                  </button>
+                )}
+              </div>
 
               {role === 'citizen' && (
                 <button
@@ -251,7 +243,7 @@ export default function RoleAiAssistant({
 
             <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
               {quickPrompts.map((qp) => (
-                <button key={qp} className="aarogya-chip" onClick={() => handleSend(qp)}>
+                <button key={qp} type="button" className="aarogya-chip" onClick={() => handleSend(qp)}>
                   {qp}
                 </button>
               ))}
@@ -263,9 +255,15 @@ export default function RoleAiAssistant({
                   key={idx}
                   className={`aarogya-msg ${m.sender === 'user' ? 'user' : 'ai'}`}
                 >
+                  {m.source && m.sender === 'ai' && (
+                    <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--accent)', marginBottom: '0.25rem' }}>
+                      {m.source}
+                    </div>
+                  )}
                   {m.text}
                 </div>
               ))}
+              {busy && <div className="aarogya-msg ai">Thinking...</div>}
             </div>
 
             <form
@@ -281,7 +279,7 @@ export default function RoleAiAssistant({
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Type your question here..."
               />
-              <button type="submit" className="btn-pill-primary" style={{ padding: '0.65rem 1rem' }}>
+              <button type="submit" className="btn-pill-primary" disabled={busy} style={{ padding: '0.65rem 1rem' }}>
                 <Send size={16} />
               </button>
             </form>

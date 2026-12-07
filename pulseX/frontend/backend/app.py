@@ -25,6 +25,7 @@ app = Flask(__name__)
 CORS(app)
 
 DB_PATH = os.path.join(os.path.dirname(__file__), "pulsex_sync.db")
+DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
 CACHE_SECONDS = 15 * 60
 news_cache = {"saved_at": 0, "payload": None}
 
@@ -102,20 +103,25 @@ def is_website_related(title, desc):
     return any(kw in hay for kw in WEBSITE_NEWS_KEYWORDS)
 
 
+def get_gemini_config():
+    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+    gemini_model = (os.getenv("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL).strip()
+    configured = bool(GENAI_AVAILABLE and gemini_key and "paste_your" not in gemini_key)
+    return configured, gemini_key, gemini_model
+
+
 @app.route("/api/health", methods=["GET"])
 def api_health():
     news_key = os.getenv("NEWSDATA_API_KEY", "").strip()
-    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+    configured, _, gemini_model = get_gemini_config()
     return jsonify({
         "status": "ok",
         "app": "pulseX",
         "newsConfigured": bool(news_key and "paste_your" not in news_key),
-        "geminiConfigured": bool(GENAI_AVAILABLE and gemini_key and "paste_your" not in gemini_key),
-        "geminiModel": os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")
+        "geminiConfigured": configured,
+        "geminiModel": gemini_model
     }), 200
 
-
-# SALTED PASSWORD AUTHENTICATION ENDPOINTS
 
 @app.route("/api/auth/signup", methods=["POST"])
 def auth_signup():
@@ -202,9 +208,6 @@ def auth_update_profile():
     return jsonify({"ok": True, "user": serialize_user_row(updated)}), 200
 
 
-# =========================================================
-# NEWS, GEMINI AI, FOOD SCANNER & OFFLINE SYNC ENDPOINTS
-# =========================================================
 @app.route("/api/news", methods=["GET"])
 def get_medical_news():
     force = request.args.get("refresh") == "1"
@@ -288,11 +291,9 @@ def get_medical_news():
 
 @app.route("/api/ai", methods=["POST"])
 def ask_gemini_health_ai():
-    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
-    gemini_model = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen").strip()
-
-    if not GENAI_AVAILABLE or not gemini_key or "paste_your" in gemini_key:
-        return jsonify({"ok": False, "error": "Gemini backend not configured"}), 200
+    configured, gemini_key, gemini_model = get_gemini_config()
+    if not configured:
+        return jsonify({"ok": False, "error": "GEMINI_API_KEY not configured", "model": gemini_model}), 200
 
     body = request.get_json(silent=True) or {}
     question = str(body.get("question") or "").strip()
@@ -301,7 +302,7 @@ def ask_gemini_health_ai():
     snapshot = body.get("linkedSnapshot") or {}
     image_data_url = str(body.get("imageDataUrl") or "")
 
-    if not question:
+    if not question and not image_data_url:
         return jsonify({"ok": False, "error": "Empty question"}), 400
 
     system_prompt = (
@@ -312,8 +313,9 @@ def ask_gemini_health_ai():
         "2. If Diabetes/Sugar is present and the query involves ANY cut, wound, blister, foot sore, or burn, "
         "apply the Diabetic Wound Protocol: warn about slow healing & nerve numbness, advise gentle clean-water rinse "
         "and sterile dry covering, warn against soaking/toothpaste/herbal pastes, suggest checking blood sugar, and urge PHC doctor check.\n"
-        "3. Never prescribe medications or replace a licensed doctor. Flag emergencies with Call 108 immediately.\n"
-        "4. Keep responses concise (4–7 crisp bullet points)."
+        "3. When explaining medical reports or lab values, translate medical jargon into plain, easy-to-understand bullet points and suggest questions for a doctor.\n"
+        "4. Never prescribe medications or replace a licensed doctor. Flag emergencies with Call 108 immediately.\n"
+        "5. Keep responses concise (4–7 crisp bullet points)."
     )
 
     context_summary = json.dumps({
@@ -328,7 +330,9 @@ def ask_gemini_health_ai():
         "recentProblems": snapshot.get("healthProblems", [])
     }, ensure_ascii=False)
 
-    contents = [f"READ-ONLY LINKED PATIENT SNAPSHOT:\n{context_summary}\n\nUSER QUESTION:\n{question}"]
+    contents = [
+        f"READ-ONLY LINKED PATIENT SNAPSHOT:\n{context_summary}\n\nUSER REQUEST:\n{question or 'Analyze and simplify this medical image.'}"
+    ]
 
     if image_data_url.startswith("data:image/"):
         try:
@@ -347,21 +351,23 @@ def ask_gemini_health_ai():
             config=types.GenerateContentConfig(
                 system_instruction=system_prompt,
                 temperature=0.3,
-                max_output_tokens=550
+                max_output_tokens=650
             )
         )
         answer_text = (response.text or "").strip()
         if not answer_text:
-            return jsonify({"ok": False, "error": "Empty AI response"}), 200
+            return jsonify({"ok": False, "error": "Empty AI response", "model": gemini_model}), 200
         return jsonify({"ok": True, "answer": answer_text, "model": gemini_model}), 200
-    except Exception:
-        return jsonify({"ok": False, "error": "Gemini API request failed"}), 200
+    except Exception as exc:
+        err_msg = str(exc) or "Gemini request error"
+        if "429" in err_msg or "RESOURCE_EXHAUSTED" in err_msg:
+            err_msg = "Rate limit / quota reached on Gemini API"
+        return jsonify({"ok": False, "error": err_msg, "model": gemini_model}), 200
 
 
 @app.route("/api/food-analyze", methods=["POST"])
 def analyze_food_dangers():
-    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
-    gemini_model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+    configured, gemini_key, gemini_model = get_gemini_config()
 
     body = request.get_json(silent=True) or {}
     image_data_url = str(body.get("imageDataUrl") or "")
@@ -369,7 +375,7 @@ def analyze_food_dangers():
     health_conditions = body.get("healthConditions") or []
     language = str(body.get("language") or "English")
 
-    if not GENAI_AVAILABLE or not gemini_key or "paste_your" in gemini_key:
+    if not configured:
         return jsonify({
             "ok": False,
             "analysis": (

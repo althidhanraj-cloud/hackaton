@@ -9,6 +9,29 @@ import {
 import { saveMediaToVault } from '../../data/offlineVault';
 import { compressImageFile } from '../../data/aarogyaStore';
 
+function buildLocalSimplifiedSummary(title, values, hasPhoto) {
+  const hay = `${title} ${values}`.toLowerCase();
+  const points = [];
+
+  if (hay.includes('hba1c') || hay.includes('sugar') || hay.includes('glucose')) {
+    points.push('• Blood Sugar / HbA1c: Shows recent or 3-month average blood glucose. Values above normal targets mean sugar control needs attention with balanced meals and doctor review.');
+  }
+  if (hay.includes('hb') || hay.includes('hemoglobin') || hay.includes('cbc') || hay.includes('anemia')) {
+    points.push('• Hemoglobin / CBC: Checks oxygen-carrying red blood cells. Lower-than-normal hemoglobin often points to low iron/anemia—ask your doctor about iron-rich foods or supplements.');
+  }
+  if (hay.includes('tsh') || hay.includes('thyroid')) {
+    points.push('• Thyroid (TSH): Reflects thyroid hormone balance, which affects energy, weight, and heart rate—interpret alongside symptoms with a doctor.');
+  }
+  if (hay.includes('lipid') || hay.includes('cholesterol') || hay.includes('ldl') || hay.includes('triglyceride')) {
+    points.push('• Lipid Panel: Tracks cholesterol and fats in the blood; excess fried/trans fats and low activity can push levels higher.');
+  }
+  if (points.length === 0) {
+    points.push(`• ${title}: ${hasPhoto ? 'Uploaded report image saved to your local vault.' : 'Report notes recorded.'} Compare any out-of-range numbers with the lab reference column on your sheet.`);
+  }
+  points.push('• Questions for Your Doctor: "Which values here are outside the healthy range for me, and should we adjust diet, tests, or medicines?"');
+  return points.join('\n');
+}
+
 export default function MedicalReportsModule({
   snapshot,
   user,
@@ -27,12 +50,23 @@ export default function MedicalReportsModule({
   const handleFile = async (e) => {
     const f = e.target.files?.[0];
     if (!f) return;
-    setPhoto(await compressImageFile(f));
+    const compressed = await compressImageFile(f);
+    setPhoto(compressed);
+    if (compressed) {
+      setAiExplain(
+        `Simplified Preview (${title} · ${reportDate}):\n` +
+          buildLocalSimplifiedSummary(title, values || 'Report photo attached', true) +
+          '\n\nTip: Click "Ask AI What This Means" below to run full image + profile analysis.'
+      );
+    }
   };
 
   const handleAddReport = async (e) => {
     e.preventDefault();
     if (!values.trim() && !photo) return;
+
+    const cleanValues = values.trim() || 'Attached image report';
+    const simplifiedNote = buildLocalSimplifiedSummary(title, cleanValues, Boolean(photo));
 
     let vaultMediaId = '';
     if (photo) {
@@ -46,12 +80,14 @@ export default function MedicalReportsModule({
 
     const next = addBucketRecord(BUCKETS.REPORTS, snapshot.healthId, {
       title: title.trim(),
-      values: values.trim() || 'Attached image report',
+      values: cleanValues,
+      simplifiedNote,
       reportDate,
       photo: vaultMediaId ? '' : photo,
       vaultMediaId
     });
     setReports(next);
+    setAiExplain(`Simplified Report Summary (${title.trim()} · ${reportDate}):\n${simplifiedNote}`);
     setValues('');
     setPhoto('');
     onDataChanged?.();
@@ -59,8 +95,9 @@ export default function MedicalReportsModule({
 
   const handleExplainReport = async (rep) => {
     setLoadingId(rep.id);
+    const localFallback = rep.simplifiedNote || buildLocalSimplifiedSummary(rep.title, rep.values, Boolean(rep.photo));
     const res = await askHybridHealthAi({
-      question: `Explain this medical report in plain language for my profile: ${rep.title} (${rep.reportDate}) — Values: ${rep.values}`,
+      question: `Extract and simplify the key medical report details in easy-to-understand language for my profile: ${rep.title} (${rep.reportDate}) — Values/Notes: ${rep.values}`,
       role: 'citizen',
       languageObj,
       healthId: snapshot.healthId,
@@ -68,7 +105,11 @@ export default function MedicalReportsModule({
       activeFamilyObj,
       imageDataUrl: rep.photo || ''
     });
-    setAiExplain(`${res.contextBadge} (${res.sourceLabel})\n\n${res.answer}`);
+
+    const combinedText = res.ok
+      ? `${res.contextBadge} (${res.sourceLabel})\n\n${res.answer}`
+      : `${res.contextBadge} (${res.sourceLabel})\n\n${localFallback}\n\n${res.answer}`;
+    setAiExplain(combinedText);
     setLoadingId('');
   };
 
@@ -112,12 +153,12 @@ export default function MedicalReportsModule({
         </label>
 
         <button type="submit" className="btn-pill-primary" style={{ alignSelf: 'flex-start' }}>
-          <Upload size={15} /> Save Report to Vault
+          <Upload size={15} /> Save & Simplify Report
         </button>
       </form>
 
       {aiExplain && (
-        <div className="bento-card" style={{ borderColor: 'var(--accent)', whiteSpace: 'pre-line', fontSize: '0.9rem' }}>
+        <div className="bento-card" style={{ borderColor: 'var(--accent)', whiteSpace: 'pre-line', fontSize: '0.9rem', lineHeight: 1.55 }}>
           {aiExplain}
         </div>
       )}
@@ -129,7 +170,7 @@ export default function MedicalReportsModule({
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
             {reports.map((rep) => (
-              <div key={rep.id} className="aarogya-info-box" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+              <div key={rep.id} className="aarogya-info-box" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
                 <div>
                   <strong>{rep.title}</strong> ({rep.reportDate})
                   <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>{rep.values}</div>
@@ -141,7 +182,7 @@ export default function MedicalReportsModule({
                   disabled={loadingId === rep.id}
                   onClick={() => handleExplainReport(rep)}
                 >
-                  <Sparkles size={14} /> {loadingId === rep.id ? 'Explaining...' : 'Ask AI What This Means'}
+                  <Sparkles size={14} /> {loadingId === rep.id ? 'Simplifying...' : 'Ask AI What This Means'}
                 </button>
               </div>
             ))}

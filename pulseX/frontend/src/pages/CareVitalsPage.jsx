@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -11,20 +11,26 @@ import {
 import {
   Droplets,
   Footprints,
-  Pill,
   Volume2,
   Mic,
   MicOff,
   HeartPulse,
   CheckCircle2,
   Circle,
-  AlertTriangle
+  AlertTriangle,
+  Plus,
+  Trash2,
+  Edit3,
+  Check,
+  UserCheck
 } from 'lucide-react';
 import {
   RoboticReveal,
   MagneticTiltCard,
   ReadinessGauge
 } from '../components/MotionPrimitives';
+import { askHybridHealthAi } from '../data/linkedHealthChain';
+import { getLanguageByCode } from '../data/indianLanguages';
 
 const WEEKLY_VITALS = [
   { day: 'Mon', bpSys: 124, sugar: 118, spo2: 98 },
@@ -37,44 +43,49 @@ const WEEKLY_VITALS = [
 ];
 
 const INITIAL_HABITS = [
-  { id: 'water', label: 'Drink 8 glasses of clean water', points: 8, done: true },
-  { id: 'walk', label: '25-minute morning or evening walk', points: 8, done: true },
-  { id: 'meds', label: 'Take prescribed morning & evening tablets', points: 10, done: false },
-  { id: 'meal', label: 'Eat balanced local meal (Ragi / Dal / Greens)', points: 8, done: false }
+  { id: 'water', label: 'Drink 8 glasses of clean water', done: true },
+  { id: 'walk', label: '25-minute morning or evening walk', done: true },
+  { id: 'meds', label: 'Take prescribed morning & evening tablets', done: false },
+  { id: 'meal', label: 'Eat balanced local meal (Ragi / Dal / Greens)', done: false }
 ];
 
-const VOICE_SAMPLES = {
-  en: {
-    greeting: 'Namaste! How is your energy, sleep, or chest comfort feeling today?',
-    locale: 'en-IN',
-    sampleReply:
-      'Educational guidance: Mild fatigue can come from dehydration or missed meals. If you feel chest pain, severe breathlessness, or dizziness, tap 108 SOS immediately.'
-  },
-  te: {
-    greeting: 'నమస్కారం! ఈరోజు మీ శక్తి, నిద్ర లేదా శ్వాస ఎలా ఉన్నాయి?',
-    locale: 'te-IN',
-    sampleReply:
-      'సమాచారం కోసం మాత్రమే: నీరు తక్కువ తాగడం వల్ల నీరసం రావచ్చు. ఛాతీ నొప్పి, తీవ్రమైన శ్వాస ఆడకపోవడం లేదా తలతిరగడం ఉంటే వెంటనే 108 కు కాల్ చేయండి.'
-  },
-  hi: {
-    greeting: 'नमस्ते! आज आपकी ऊर्जा, नींद या सांस लेने में कोई परेशानी तो नहीं है?',
-    locale: 'hi-IN',
-    sampleReply:
-      'केवल जानकारी के लिए: कम पानी पीने से थकान हो सकती है। सीने में दर्द, तेज़ सांस फूलना या चक्कर आने पर तुरंत 108 पर कॉल करें।'
-  }
-};
+const HABIT_STORAGE_KEY = 'pulsex_editable_checklist_v1';
 
 export default function CareVitalsPage({ reducedMotion, onOpenSOS }) {
-  const [habits, setHabits] = useState(INITIAL_HABITS);
+  const [habits, setHabits] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(HABIT_STORAGE_KEY) || 'null');
+      return Array.isArray(saved) && saved.length ? saved : INITIAL_HABITS;
+    } catch {
+      return INITIAL_HABITS;
+    }
+  });
+  const [newTaskText, setNewTaskText] = useState('');
+  const [editingId, setEditingId] = useState(null);
+  const [editingText, setEditingText] = useState('');
+
   const [metricView, setMetricView] = useState('bpSys');
   const [lang, setLang] = useState('en');
+  const [elderMode, setElderMode] = useState(true);
   const [question, setQuestion] = useState('');
-  const [assistantReply, setAssistantReply] = useState(VOICE_SAMPLES.en.sampleReply);
+  const [assistantReply, setAssistantReply] = useState(
+    'Namaste! Tap the big mic button to speak or type a question. I can read answers aloud clearly.'
+  );
   const [listening, setListening] = useState(false);
   const recognitionRef = useRef(null);
 
-  const completedPoints = habits.reduce((sum, h) => (h.done ? sum + h.points : sum), 0);
-  const readinessScore = Math.min(100, 66 + completedPoints);
+  const langObj = getLanguageByCode(lang);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(HABIT_STORAGE_KEY, JSON.stringify(habits));
+    } catch {
+      // ignore
+    }
+  }, [habits]);
+
+  const doneCount = habits.filter((h) => h.done).length;
+  const completionPct = habits.length > 0 ? Math.round((doneCount / habits.length) * 100) : 0;
 
   const toggleHabit = (id) => {
     setHabits((prev) =>
@@ -82,24 +93,70 @@ export default function CareVitalsPage({ reducedMotion, onOpenSOS }) {
     );
   };
 
-  const handleLanguageChange = (nextLang) => {
-    setLang(nextLang);
-    setAssistantReply(VOICE_SAMPLES[nextLang].sampleReply);
-  };
-
-  const buildReplyForText = (text) => {
-    const clean = text.trim();
+  const handleAddHabit = (e) => {
+    e.preventDefault();
+    const clean = newTaskText.trim();
     if (!clean) return;
-    setAssistantReply(
-      `${VOICE_SAMPLES[lang].sampleReply} (Heard/Topic: "${clean}" — confirm personal symptoms with a qualified doctor.)`
-    );
+    setHabits((prev) => [
+      ...prev,
+      { id: `task-${Date.now()}`, label: clean, done: false }
+    ]);
+    setNewTaskText('');
   };
 
-  const handleAsk = (e) => {
+  const startEditingHabit = (item) => {
+    setEditingId(item.id);
+    setEditingText(item.label);
+  };
+
+  const saveEditedHabit = (id) => {
+    const clean = editingText.trim();
+    if (clean) {
+      setHabits((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, label: clean } : item))
+      );
+    }
+    setEditingId(null);
+    setEditingText('');
+  };
+
+  const deleteHabit = (id) => {
+    setHabits((prev) => prev.filter((item) => item.id !== id));
+    if (editingId === id) setEditingId(null);
+  };
+
+  const speakText = (textToSpeak) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(textToSpeak);
+    utter.lang = langObj.locale || 'en-IN';
+    utter.rate = elderMode ? 0.85 : 1.0;
+    window.speechSynthesis.speak(utter);
+  };
+
+  const handleAskText = async (text) => {
+    const clean = String(text || '').trim();
+    if (!clean) return;
+    setAssistantReply('Checking guidance...');
+    const res = await askHybridHealthAi({
+      question: elderMode
+        ? `Answer simply and calmly for an older adult: ${clean}`
+        : clean,
+      role: 'citizen',
+      languageObj: langObj
+    });
+    setAssistantReply(res.answer);
+    if (elderMode) {
+      speakText(res.answer);
+    }
+  };
+
+  const handleAsk = async (e) => {
     e.preventDefault();
     if (!question.trim()) return;
-    buildReplyForText(question);
+    const q = question.trim();
     setQuestion('');
+    await handleAskText(q);
   };
 
   const handleToggleMic = () => {
@@ -109,7 +166,7 @@ export default function CareVitalsPage({ reducedMotion, onOpenSOS }) {
 
     if (!SpeechRec) {
       setAssistantReply(
-        'Voice input is not supported in this browser. Type your question or try Chrome/Edge on mobile or desktop.'
+        'Microphone speech recognition is not supported on this browser/device. Please type your question or try Chrome on Android/Desktop.'
       );
       return;
     }
@@ -120,42 +177,42 @@ export default function CareVitalsPage({ reducedMotion, onOpenSOS }) {
       return;
     }
 
-    const recognition = new SpeechRec();
-    recognition.lang = VOICE_SAMPLES[lang].locale;
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
+    try {
+      const recognition = new SpeechRec();
+      recognition.lang = langObj.locale || 'en-IN';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
 
-    recognition.onstart = () => setListening(true);
-    recognition.onend = () => setListening(false);
-    recognition.onerror = () => setListening(false);
-    recognition.onresult = (event) => {
-      const spoken = event.results?.[0]?.[0]?.transcript || '';
-      setQuestion(spoken);
-      buildReplyForText(spoken);
-    };
+      recognition.onstart = () => setListening(true);
+      recognition.onend = () => setListening(false);
+      recognition.onerror = (event) => {
+        setListening(false);
+        setAssistantReply(
+          `Could not capture voice (${event?.error || 'mic unavailable'}). Please allow microphone permission or type your question.`
+        );
+      };
+      recognition.onresult = async (event) => {
+        const spoken = event.results?.[0]?.[0]?.transcript || '';
+        setQuestion(spoken);
+        await handleAskText(spoken);
+      };
 
-    recognitionRef.current = recognition;
-    recognition.start();
-  };
-
-  const handleSpeak = () => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(assistantReply);
-      utter.lang = VOICE_SAMPLES[lang].locale;
-      window.speechSynthesis.speak(utter);
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch {
+      setListening(false);
+      setAssistantReply('Microphone could not start. Please type your question instead.');
     }
   };
 
   return (
     <div className="main-wrapper">
-      {/* Top Row: Readiness Score + Daily Habit Check-In */}
       <section className="bento-hero-grid" style={{ marginBottom: '1.5rem' }}>
         <MagneticTiltCard
           reducedMotion={reducedMotion}
           style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}
         >
-          <ReadinessGauge score={readinessScore} label="Live Care Readiness" />
+          <ReadinessGauge score={completionPct} label="Checklist %" />
           <div style={{ flex: 1, minWidth: 210 }}>
             <span
               style={{
@@ -167,66 +224,155 @@ export default function CareVitalsPage({ reducedMotion, onOpenSOS }) {
                 fontWeight: 700
               }}
             >
-              24/7 Elderly & Family Companion
+              Editable Daily Checklist · {completionPct}% Complete
             </span>
             <h1 style={{ fontSize: '1.55rem', fontWeight: 800, marginTop: '0.6rem' }}>
               Daily Care & Vitals Check-In
             </h1>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.55, marginTop: '0.35rem' }}>
-              Tap daily habits below to see your readiness score update. Designed to support elderly
-              routines and prevent missed medications.
+              Add, edit, or check off your own daily tasks. Your completion percentage updates automatically and saves offline.
             </p>
           </div>
         </MagneticTiltCard>
 
         <MagneticTiltCard reducedMotion={reducedMotion}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
-            <h2 style={{ fontSize: '1.1rem', fontWeight: 800 }}>Today&apos;s Care Checklist</h2>
-            <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent)' }}>
-              {habits.filter((h) => h.done).length}/{habits.length} Done
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+            <h2 style={{ fontSize: '1.1rem', fontWeight: 800 }}>Today&apos;s Editable Checklist</h2>
+            <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--accent)' }}>
+              {doneCount}/{habits.length} ({completionPct}%)
             </span>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+          <form onSubmit={handleAddHabit} style={{ display: 'flex', gap: '0.45rem', marginBottom: '0.7rem' }}>
+            <input
+              type="text"
+              value={newTaskText}
+              onChange={(e) => setNewTaskText(e.target.value)}
+              placeholder="Add a custom daily task..."
+              style={{
+                flex: 1,
+                padding: '0.52rem 0.8rem',
+                borderRadius: '12px',
+                border: '1px solid var(--card-border)',
+                background: 'var(--card-solid)',
+                color: 'var(--text-main)',
+                fontSize: '0.84rem'
+              }}
+            />
+            <button type="submit" className="btn-pill-primary" style={{ padding: '0.52rem 0.85rem', fontSize: '0.78rem' }}>
+              <Plus size={15} /> Add
+            </button>
+          </form>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
             {habits.map((h) => (
-              <button
+              <div
                 key={h.id}
-                onClick={() => toggleHabit(h.id)}
                 style={{
-                  width: '100%',
-                  textAlign: 'left',
                   background: h.done ? 'var(--accent-soft)' : 'var(--card-solid)',
                   border: '1px solid var(--card-border)',
                   borderRadius: '14px',
-                  padding: '0.7rem 0.9rem',
+                  padding: '0.62rem 0.8rem',
                   color: 'var(--text-main)',
-                  cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: '0.6rem',
-                  fontSize: '0.88rem',
-                  fontWeight: 600
+                  gap: '0.5rem',
+                  fontSize: elderMode ? '0.94rem' : '0.86rem'
                 }}
               >
-                <span style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                  {h.done ? (
-                    <CheckCircle2 size={18} color="var(--accent)" />
-                  ) : (
-                    <Circle size={18} color="var(--text-muted)" />
-                  )}
-                  <span>{h.label}</span>
-                </span>
-                <span style={{ fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 700 }}>
-                  +{h.points}
-                </span>
-              </button>
+                {editingId === h.id ? (
+                  <div style={{ display: 'flex', gap: '0.4rem', flex: 1 }}>
+                    <input
+                      type="text"
+                      value={editingText}
+                      onChange={(e) => setEditingText(e.target.value)}
+                      style={{
+                        flex: 1,
+                        padding: '0.35rem 0.6rem',
+                        borderRadius: '8px',
+                        border: '1px solid var(--accent)',
+                        background: 'var(--card-solid)',
+                        color: 'var(--text-main)',
+                        fontSize: '0.84rem'
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => saveEditedHabit(h.id)}
+                      className="btn-pill-primary"
+                      style={{ padding: '0.32rem 0.65rem', fontSize: '0.75rem' }}
+                    >
+                      <Check size={14} /> Save
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => toggleHabit(h.id)}
+                      style={{
+                        flex: 1,
+                        textAlign: 'left',
+                        background: 'none',
+                        border: 'none',
+                        color: 'inherit',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        fontWeight: 600,
+                        fontSize: 'inherit'
+                      }}
+                    >
+                      {h.done ? (
+                        <CheckCircle2 size={18} color="var(--accent)" />
+                      ) : (
+                        <Circle size={18} color="var(--text-muted)" />
+                      )}
+                      <span style={{ textDecoration: h.done ? 'line-through' : 'none', opacity: h.done ? 0.8 : 1 }}>
+                        {h.label}
+                      </span>
+                    </button>
+
+                    <div style={{ display: 'flex', gap: '0.25rem' }}>
+                      <button
+                        type="button"
+                        onClick={() => startEditingHabit(h)}
+                        title="Edit task"
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: 'var(--text-muted)',
+                          cursor: 'pointer',
+                          padding: '0.25rem'
+                        }}
+                      >
+                        <Edit3 size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteHabit(h.id)}
+                        title="Delete task"
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: '#ef4444',
+                          cursor: 'pointer',
+                          padding: '0.25rem'
+                        }}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
             ))}
           </div>
         </MagneticTiltCard>
       </section>
 
-      {/* Middle Row: 7-Day Health Trend Chart */}
       <RoboticReveal reducedMotion={reducedMotion} style={{ marginBottom: '1.5rem' }}>
         <MagneticTiltCard reducedMotion={reducedMotion}>
           <div
@@ -299,15 +445,22 @@ export default function CareVitalsPage({ reducedMotion, onOpenSOS }) {
         </MagneticTiltCard>
       </RoboticReveal>
 
-      {/* Bottom Row: Multilingual Voice Companion + Quick Vitals Summary */}
       <RoboticReveal reducedMotion={reducedMotion} delay={0.08}>
         <div className="bento-2-col">
           <MagneticTiltCard reducedMotion={reducedMotion}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 800 }}>
-                Multilingual Voice Companion
+              <h3 style={{ fontSize: elderMode ? '1.22rem' : '1.1rem', fontWeight: 800 }}>
+                Elder-Friendly AI Voice Assistant
               </h3>
-              <div style={{ display: 'flex', gap: '0.35rem' }}>
+              <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => setElderMode((e) => !e)}
+                  className={elderMode ? 'btn-pill-primary' : 'btn-pill-ghost'}
+                  style={{ padding: '0.35rem 0.75rem', fontSize: '0.78rem' }}
+                >
+                  <UserCheck size={14} /> {elderMode ? 'Elder Mode: ON' : 'Elder Mode: OFF'}
+                </button>
                 {[
                   { id: 'en', label: 'English' },
                   { id: 'te', label: 'తెలుగు' },
@@ -315,7 +468,7 @@ export default function CareVitalsPage({ reducedMotion, onOpenSOS }) {
                 ].map((l) => (
                   <button
                     key={l.id}
-                    onClick={() => handleLanguageChange(l.id)}
+                    onClick={() => setLang(l.id)}
                     className={lang === l.id ? 'btn-pill-primary' : 'btn-pill-ghost'}
                     style={{ padding: '0.35rem 0.75rem', fontSize: '0.78rem' }}
                   >
@@ -325,18 +478,19 @@ export default function CareVitalsPage({ reducedMotion, onOpenSOS }) {
               </div>
             </div>
 
-            <p style={{ fontSize: '0.88rem', fontWeight: 600, marginTop: '0.85rem' }}>
-              {VOICE_SAMPLES[lang].greeting}
+            <p style={{ fontSize: elderMode ? '1rem' : '0.88rem', fontWeight: 600, marginTop: '0.85rem' }}>
+              {langObj.greeting}
             </p>
 
             <div
               style={{
                 background: 'var(--accent-soft)',
                 borderRadius: '14px',
-                padding: '0.85rem',
+                padding: '0.9rem',
                 marginTop: '0.7rem',
-                fontSize: '0.86rem',
-                lineHeight: 1.55
+                fontSize: elderMode ? '1rem' : '0.86rem',
+                lineHeight: 1.6,
+                whiteSpace: 'pre-line'
               }}
             >
               {assistantReply}
@@ -351,34 +505,34 @@ export default function CareVitalsPage({ reducedMotion, onOpenSOS }) {
                 style={{
                   flex: 1,
                   minWidth: 160,
-                  padding: '0.6rem 0.9rem',
+                  padding: elderMode ? '0.75rem 1rem' : '0.6rem 0.9rem',
                   borderRadius: '999px',
                   border: '1px solid var(--card-border)',
                   background: 'var(--card-solid)',
                   color: 'var(--text-main)',
-                  fontSize: '0.86rem'
+                  fontSize: elderMode ? '0.98rem' : '0.86rem'
                 }}
               />
               <button
                 type="button"
                 onClick={handleToggleMic}
                 className={listening ? 'btn-pill-primary' : 'btn-pill-ghost'}
-                title={listening ? 'Stop Listening' : 'Speak into Microphone'}
-                style={{ padding: '0.6rem 0.85rem' }}
+                title={listening ? 'Stop Listening' : 'Tap to Speak'}
+                style={{ padding: elderMode ? '0.75rem 1.1rem' : '0.6rem 0.85rem' }}
               >
-                {listening ? <MicOff size={16} /> : <Mic size={16} />}
+                {listening ? <MicOff size={18} /> : <Mic size={18} />}
               </button>
-              <button type="submit" className="btn-pill-primary" style={{ padding: '0.6rem 1rem', fontSize: '0.82rem' }}>
+              <button type="submit" className="btn-pill-primary" style={{ padding: elderMode ? '0.75rem 1.2rem' : '0.6rem 1rem', fontSize: '0.86rem' }}>
                 Ask
               </button>
               <button
                 type="button"
-                onClick={handleSpeak}
+                onClick={() => speakText(assistantReply)}
                 className="btn-pill-ghost"
-                title="Read Aloud"
-                style={{ padding: '0.6rem 0.85rem' }}
+                title="Read Aloud Slowly"
+                style={{ padding: elderMode ? '0.75rem 1.1rem' : '0.6rem 0.85rem' }}
               >
-                <Volume2 size={16} />
+                <Volume2 size={18} />
               </button>
             </form>
           </MagneticTiltCard>
@@ -400,8 +554,8 @@ export default function CareVitalsPage({ reducedMotion, onOpenSOS }) {
               </div>
               <div style={{ background: 'var(--accent-soft)', padding: '0.85rem', borderRadius: '16px' }}>
                 <Footprints size={18} color="var(--accent)" />
-                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>Daily Movement</div>
-                <div style={{ fontSize: '1.2rem', fontWeight: 800 }}>4,850 Steps</div>
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>Checklist Progress</div>
+                <div style={{ fontSize: '1.2rem', fontWeight: 800 }}>{completionPct}% Done</div>
               </div>
               <div style={{ background: 'var(--accent-soft)', padding: '0.85rem', borderRadius: '16px' }}>
                 <AlertTriangle size={18} color="#dc2626" />

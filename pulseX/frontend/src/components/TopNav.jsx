@@ -16,9 +16,11 @@ import {
   Stethoscope,
   GraduationCap
 } from 'lucide-react';
+import { getUiStrings } from '../data/translations';
 
 export default function TopNav({
   role = 'citizen',
+  language = 'en',
   activeTab,
   setActiveTab,
   theme,
@@ -27,6 +29,8 @@ export default function TopNav({
   setReducedMotion,
   onOpenSOS
 }) {
+  const ui = getUiStrings(language);
+
   const themes = [
     { id: 'morning', label: 'AM', title: 'Morning (5–11 AM)', icon: Sun },
     { id: 'afternoon', label: 'Mid', title: 'Afternoon (11 AM–4 PM)', icon: Sparkles },
@@ -36,19 +40,19 @@ export default function TopNav({
 
   const tabsByRole = {
     citizen: [
-      { id: 'home', label: 'Overview', icon: Home },
-      { id: 'care', label: 'Care & Vitals', icon: Activity },
-      { id: 'ai-suite', label: 'AI & Village', icon: LayoutGrid }
+      { id: 'home', label: ui.overview, icon: Home },
+      { id: 'care', label: ui.careVitals, icon: Activity },
+      { id: 'ai-suite', label: ui.aiVillage, icon: LayoutGrid }
     ],
     student: [
-      { id: 'home', label: 'Student Hub', icon: GraduationCap },
-      { id: 'cases', label: 'Injury Cases', icon: ClipboardList },
-      { id: 'ai-suite', label: 'Study AI', icon: Bot }
+      { id: 'home', label: ui.studentHub, icon: GraduationCap },
+      { id: 'cases', label: ui.injuryCases, icon: ClipboardList },
+      { id: 'ai-suite', label: ui.studyAi, icon: Bot }
     ],
     doctor: [
-      { id: 'home', label: 'Doctor Hub', icon: Stethoscope },
-      { id: 'care', label: 'Clinical Queue', icon: ClipboardList },
-      { id: 'ai-suite', label: 'Co-Pilot AI', icon: Bot }
+      { id: 'home', label: ui.doctorHub, icon: Stethoscope },
+      { id: 'care', label: ui.clinicalQueue, icon: ClipboardList },
+      { id: 'ai-suite', label: ui.copilotAi, icon: Bot }
     ]
   };
 
@@ -56,7 +60,6 @@ export default function TopNav({
 
   return (
     <header className="pill-nav">
-      {/* Brand */}
       <button
         onClick={() => setActiveTab('home')}
         style={{
@@ -70,11 +73,7 @@ export default function TopNav({
         }}
       >
         <motion.div
-          animate={
-            reducedMotion
-              ? undefined
-              : { scale: [1, 1.16, 1, 1.1, 1] }
-          }
+          animate={reducedMotion ? undefined : { scale: [1, 1.16, 1, 1.1, 1] }}
           transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
           style={{
             width: 38,
@@ -99,7 +98,6 @@ export default function TopNav({
         </div>
       </button>
 
-      {/* Role-Specific Top Tabs */}
       <nav style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -118,7 +116,6 @@ export default function TopNav({
         })}
       </nav>
 
-      {/* Circadian Switcher + Motion Toggle + 108 SOS */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
         <div
           style={{

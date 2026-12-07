@@ -8,32 +8,36 @@ import {
   Volume2,
   AlertCircle,
   CheckCircle2,
-  Navigation
+  Navigation,
+  LocateFixed
 } from 'lucide-react';
 import { RoboticReveal, MagneticTiltCard } from '../components/MotionPrimitives';
+import { askHybridHealthAi } from '../data/linkedHealthChain';
+import { getUiStrings } from '../data/translations';
+import { compressImageFile } from '../data/aarogyaStore';
 
 const PHC_LOCATIONS = [
   {
     id: 'phc-1',
-    name: 'Mandal Primary Health Centre (PHC)',
+    name: 'Primary Health Centre (PHC)',
+    searchQuery: 'Primary Health Centre PHC near me',
     type: 'PHC',
-    distance: '1.8 km',
     timing: '24/7 Duty Doctor & Delivery Ward',
     services: 'Free BP/Sugar tests, Rabies & Tetanus vaccines, 108 Ambulance point'
   },
   {
     id: 'phc-2',
     name: 'Jan Aushadhi Generic Pharmacy',
+    searchQuery: 'Jan Aushadhi Kendra medical store near me',
     type: 'Pharmacy',
-    distance: '2.3 km',
     timing: '8:00 AM – 9:30 PM',
     services: 'Low-cost generic medicines, ORS packets, digital thermometer & BP strips'
   },
   {
     id: 'phc-3',
-    name: 'Area Government Hospital (20-Bed)',
+    name: 'Government Area / District Hospital',
+    searchQuery: 'Government Hospital emergency near me',
     type: 'Hospital',
-    distance: '6.5 km',
     timing: '24/7 Emergency & X-Ray Lab',
     services: 'X-Ray imaging, blood bank, pediatric & maternity specialists'
   }
@@ -54,9 +58,12 @@ const VILLAGE_DIETS = {
   }
 };
 
-export default function AiVillagePage({ reducedMotion, onOpenSOS }) {
-  // Report Simplifier state
+export default function AiVillagePage({ reducedMotion, onOpenSOS, language = 'en' }) {
+  const ui = getUiStrings(language);
+
+  // Report Simplifier state (now connected to AI + offline simplifier)
   const [reportFileName, setReportFileName] = useState('Sample_CBC_Blood_Report.jpg');
+  const [reportLoading, setReportLoading] = useState(false);
   const [reportSummary, setReportSummary] = useState(
     'Plain-Language Summary: Hemoglobin is 10.6 g/dL (mildly low — common with iron-poor diets). White blood cells and platelets are in normal range. Ask your doctor whether iron-rich foods (ragi, drumstick leaves, jaggery) or supplements are needed.'
   );
@@ -69,25 +76,66 @@ export default function AiVillagePage({ reducedMotion, onOpenSOS }) {
   const [selectedFood, setSelectedFood] = useState('cream-biscuit');
   const [ageGroup, setAgeGroup] = useState('senior');
 
-  // Map Filter state
+  // Nearby Map & GPS state
   const [facilityFilter, setFacilityFilter] = useState('All');
+  const [coords, setCoords] = useState(null);
+  const [gpsStatus, setGpsStatus] = useState('Tap "Use My Live GPS Location" to center nearby clinics & pharmacies.');
 
-  const handleReportUpload = (e) => {
+  const handleReportUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setReportFileName(file.name);
-    setReportSummary(
-      `Uploaded "${file.name}". Educational Note: Key lab markers have been organized for easy reading. Confirm exact ranges with your PHC doctor before changing any medicine.`
-    );
+    setReportLoading(true);
+
+    const compressed = file.type.startsWith('image/') ? await compressImageFile(file) : '';
+    const res = await askHybridHealthAi({
+      question: `Simplify this uploaded lab report or X-ray ("${file.name}") in plain, easy-to-understand bullet points and suggest 2 questions to ask a doctor.`,
+      role: 'citizen',
+      languageObj: ui.langObj,
+      imageDataUrl: compressed
+    });
+
+    setReportSummary(`${res.sourceLabel}:\n${res.answer}`);
+    setReportLoading(false);
   };
 
   const handleSpeakSummary = () => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(reportSummary);
-      utter.lang = 'en-IN';
+      utter.lang = ui.langObj.locale || 'en-IN';
+      utter.rate = 0.9;
       window.speechSynthesis.speak(utter);
     }
+  };
+
+  const handleDetectGps = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setGpsStatus('GPS not supported on this device — map links still open "near me" searches.');
+      return;
+    }
+    setGpsStatus('Detecting your current GPS coordinates...');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude.toFixed(5);
+        const lng = pos.coords.longitude.toFixed(5);
+        setCoords({ lat, lng });
+        setGpsStatus(`Live GPS Active (${lat}, ${lng}) — Maps will open near your exact spot.`);
+      },
+      () => {
+        setGpsStatus('Location permission blocked — map links will use "near me" search.');
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  };
+
+  const buildMapsUrl = (fac) => {
+    if (coords) {
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+        fac.searchQuery
+      )}&center=${coords.lat},${coords.lng}`;
+    }
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fac.searchQuery)}`;
   };
 
   const injuryGuidance = {
@@ -130,7 +178,6 @@ export default function AiVillagePage({ reducedMotion, onOpenSOS }) {
 
   return (
     <div className="main-wrapper">
-      {/* Row 1: Medical Report Simplifier + Injury Guidance */}
       <section className="bento-2-col" style={{ marginBottom: '1.5rem' }}>
         <MagneticTiltCard reducedMotion={reducedMotion}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
@@ -147,7 +194,7 @@ export default function AiVillagePage({ reducedMotion, onOpenSOS }) {
                 gap: '0.35rem'
               }}
             >
-              <FileText size={14} /> Report & X-Ray Simplifier
+              <FileText size={14} /> {ui.reportSimplifierBadge}
             </span>
             <button
               onClick={handleSpeakSummary}
@@ -159,7 +206,7 @@ export default function AiVillagePage({ reducedMotion, onOpenSOS }) {
           </div>
 
           <h2 style={{ fontSize: '1.25rem', fontWeight: 800 }}>
-            Understand Lab Reports in Simple Words
+            {ui.reportSimplifierTitle}
           </h2>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem', marginTop: '0.3rem' }}>
             Upload a blood test or X-ray photo to view plain-language notes and questions for your doctor.
@@ -182,7 +229,7 @@ export default function AiVillagePage({ reducedMotion, onOpenSOS }) {
             }}
           >
             <Upload size={16} color="var(--accent)" />
-            <span>Upload Report / X-Ray ({reportFileName})</span>
+            <span>{reportLoading ? 'Simplifying report...' : `Upload Report / X-Ray (${reportFileName})`}</span>
             <input
               type="file"
               accept="image/*,.pdf"
@@ -199,7 +246,8 @@ export default function AiVillagePage({ reducedMotion, onOpenSOS }) {
               borderRadius: '14px',
               padding: '0.85rem',
               fontSize: '0.86rem',
-              lineHeight: 1.55
+              lineHeight: 1.55,
+              whiteSpace: 'pre-line'
             }}
           >
             {reportSummary}
@@ -221,7 +269,7 @@ export default function AiVillagePage({ reducedMotion, onOpenSOS }) {
                 gap: '0.35rem'
               }}
             >
-              <Bandage size={14} /> Injury & First-Aid Helper
+              <Bandage size={14} /> {ui.injuryHelperBadge}
             </span>
             <button
               onClick={onOpenSOS}
@@ -241,7 +289,7 @@ export default function AiVillagePage({ reducedMotion, onOpenSOS }) {
           </div>
 
           <h2 style={{ fontSize: '1.25rem', fontWeight: 800 }}>
-            Preliminary Wound & Burn Guidance
+            {ui.injuryHelperTitle}
           </h2>
 
           <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.75rem' }}>
@@ -313,7 +361,6 @@ export default function AiVillagePage({ reducedMotion, onOpenSOS }) {
         </MagneticTiltCard>
       </section>
 
-      {/* Row 2: Packaged Food Decoder + Indian Village Diet */}
       <RoboticReveal reducedMotion={reducedMotion} style={{ marginBottom: '1.5rem' }}>
         <MagneticTiltCard reducedMotion={reducedMotion}>
           <div className="bento-2-col">
@@ -331,7 +378,7 @@ export default function AiVillagePage({ reducedMotion, onOpenSOS }) {
                   gap: '0.35rem'
                 }}
               >
-                <ScanBarcode size={14} /> Packaged Food Nutrition Decoder
+                <ScanBarcode size={14} /> {ui.foodDecoderBadge}
               </span>
               <h3 style={{ fontSize: '1.15rem', fontWeight: 800, marginTop: '0.6rem' }}>
                 Check Hidden Sugar & Salt
@@ -386,7 +433,7 @@ export default function AiVillagePage({ reducedMotion, onOpenSOS }) {
                   gap: '0.35rem'
                 }}
               >
-                <CheckCircle2 size={14} /> Affordable Village Diet Plan
+                <CheckCircle2 size={14} /> {ui.villageDietBadge}
               </span>
               <h3 style={{ fontSize: '1.15rem', fontWeight: 800, marginTop: '0.6rem' }}>
                 Local Nutrition by Age Group
@@ -430,7 +477,7 @@ export default function AiVillagePage({ reducedMotion, onOpenSOS }) {
         </MagneticTiltCard>
       </RoboticReveal>
 
-      {/* Row 3: Village Health Map & Nearby PHC Locator */}
+      {/* Row 3: Live GPS Village Health & Nearby PHC Locator */}
       <RoboticReveal reducedMotion={reducedMotion} delay={0.08}>
         <MagneticTiltCard reducedMotion={reducedMotion}>
           <div
@@ -440,19 +487,27 @@ export default function AiVillagePage({ reducedMotion, onOpenSOS }) {
               alignItems: 'center',
               flexWrap: 'wrap',
               gap: '0.75rem',
-              marginBottom: '1rem'
+              marginBottom: '0.65rem'
             }}
           >
             <div>
               <h2 style={{ fontSize: '1.25rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <MapPin size={20} color="var(--accent)" /> Village Health & PHC Locator
+                <MapPin size={20} color="var(--accent)" /> {ui.villageMapTitle}
               </h2>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
-                Nearby Primary Health Centres, government hospitals, and generic pharmacies.
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.84rem', marginTop: '0.2rem' }}>
+                {gpsStatus}
               </p>
             </div>
 
             <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={handleDetectGps}
+                className="btn-pill-primary"
+                style={{ padding: '0.42rem 0.85rem', fontSize: '0.8rem' }}
+              >
+                <LocateFixed size={14} /> {ui.useMyLocation}
+              </button>
               {['All', 'PHC', 'Hospital', 'Pharmacy'].map((type) => (
                 <button
                   key={type}
@@ -485,7 +540,9 @@ export default function AiVillagePage({ reducedMotion, onOpenSOS }) {
                     <span style={{ fontSize: '0.74rem', fontWeight: 800, color: 'var(--accent)' }}>
                       {fac.type}
                     </span>
-                    <span style={{ fontSize: '0.78rem', fontWeight: 700 }}>{fac.distance}</span>
+                    <span style={{ fontSize: '0.74rem', fontWeight: 700, color: coords ? '#10b981' : 'var(--text-muted)' }}>
+                      {coords ? 'GPS Ready' : 'Near Me'}
+                    </span>
                   </div>
                   <h4 style={{ fontSize: '1rem', fontWeight: 800, marginTop: '0.3rem' }}>{fac.name}</h4>
                   <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)', marginTop: '0.2rem' }}>
@@ -497,13 +554,13 @@ export default function AiVillagePage({ reducedMotion, onOpenSOS }) {
                 </div>
 
                 <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fac.name)}`}
+                  href={buildMapsUrl(fac)}
                   target="_blank"
                   rel="noreferrer"
                   className="btn-pill-ghost"
                   style={{ justifyContent: 'center', fontSize: '0.8rem', padding: '0.45rem 0.8rem', textDecoration: 'none' }}
                 >
-                  <Navigation size={14} /> Open in Maps
+                  <Navigation size={14} /> {ui.openInMaps}
                 </a>
               </div>
             ))}

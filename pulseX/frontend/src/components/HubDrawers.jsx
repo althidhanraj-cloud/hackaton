@@ -19,12 +19,14 @@ import {
   Filter,
   ShieldCheck,
   Stethoscope,
-  GraduationCap
+  GraduationCap,
+  HeartPulse
 } from 'lucide-react';
 import {
   getHealthChipsForGender,
   detectDepartment,
   upsertUser,
+  addMajorMedicalEvent,
   findCitizenByHealthId,
   getSavedUsers,
   getLocalNews,
@@ -481,11 +483,18 @@ function ProfileHubPanel({
   onRefreshNotifCount
 }) {
   const [copiedId, setCopiedId] = useState(false);
+  const [barcodeTick, setBarcodeTick] = useState(0);
 
   const genderChips = getHealthChipsForGender(user?.gender);
   const [selectedChips, setSelectedChips] = useState(user?.profile?.healthProblems || []);
   const [writtenProblem, setWrittenProblem] = useState(user?.profile?.writtenProblem || '');
   const [saveBanner, setSaveBanner] = useState('');
+
+  // Major Medical Events / Surgeries / Hospitalizations (auto-updates barcode)
+  const [majorTitle, setMajorTitle] = useState('');
+  const [majorDate, setMajorDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [majorNotes, setMajorNotes] = useState('');
+  const [majorBanner, setMajorBanner] = useState('');
 
   const [injuryType, setInjuryType] = useState('Minor Cut / Scrape');
   const [injuryDesc, setInjuryDesc] = useState('');
@@ -517,7 +526,10 @@ function ProfileHubPanel({
 
   const handleSaveCitizenRecord = (e) => {
     e.preventDefault();
-    const assignedDept = detectDepartment(selectedChips, writtenProblem);
+    const assignedDept = detectDepartment(
+      [...selectedChips, ...(user?.profile?.majorEvents || []).map((m) => m.title)],
+      writtenProblem
+    );
     const updated = upsertUser({
       ...user,
       profile: {
@@ -528,14 +540,37 @@ function ProfileHubPanel({
       }
     });
     onUserUpdated?.(updated);
+    setBarcodeTick((t) => t + 1);
     pushNotification({
       targetRole: 'doctor',
       title: `📋 Updated Citizen Health Record (${updated.healthId})`,
       message: `${updated.name} logged problems routed to ${assignedDept}.`
     });
     onRefreshNotifCount?.();
-    setSaveBanner(`Saved! Automatically routed to ${assignedDept}.`);
+    setSaveBanner(`Saved & Barcode Updated! Routed to ${assignedDept}.`);
     setTimeout(() => setSaveBanner(''), 3500);
+  };
+
+  const handleAddMajorEvent = (e) => {
+    e.preventDefault();
+    if (!majorTitle.trim()) return;
+    const updated = addMajorMedicalEvent(user, {
+      date: majorDate,
+      title: majorTitle,
+      notes: majorNotes
+    });
+    onUserUpdated?.(updated);
+    setBarcodeTick((t) => t + 1);
+    setMajorTitle('');
+    setMajorNotes('');
+    pushNotification({
+      targetRole: 'doctor',
+      title: `🏥 Major Medical Update (${updated.healthId})`,
+      message: `${updated.name} recorded "${majorTitle.trim()}" — barcode & history synced.`
+    });
+    onRefreshNotifCount?.();
+    setMajorBanner('Major event added — your pulseX barcode has been updated automatically!');
+    setTimeout(() => setMajorBanner(''), 3500);
   };
 
   const handleInjuryPhotoSelect = async (e) => {
@@ -566,6 +601,7 @@ function ProfileHubPanel({
     };
     const nextList = addInjuryCase(newCase);
     setInjuryCases(nextList);
+    setBarcodeTick((t) => t + 1);
     setLatestAiTriage(aiAdvice);
     setInjuryDesc('');
     setInjuryImg('');
@@ -612,6 +648,7 @@ function ProfileHubPanel({
       }
     });
     setFoundCitizen(updatedCitizen);
+    setBarcodeTick((t) => t + 1);
     setDocRemarkInput('');
     pushNotification({
       targetEmail: updatedCitizen.email,
@@ -710,7 +747,7 @@ function ProfileHubPanel({
               }}
             >
               <div>
-                <div style={{ fontSize: '0.75rem', opacity: 0.9 }}>pulseX CITIZEN HEALTH ID</div>
+                <div style={{ fontSize: '0.75rem', opacity: 0.9 }}>pulseX CITIZEN HEALTH ID (AUTO-UPDATING BARCODE)</div>
                 <div style={{ fontSize: '1.45rem', fontWeight: 800, letterSpacing: '0.06em' }}>
                   {user.healthId}
                 </div>
@@ -720,7 +757,13 @@ function ProfileHubPanel({
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-                <IdBarcode value={user.healthId} label="pulseX Citizen ID" />
+                <IdBarcode
+                  value={user.healthId}
+                  patientData={user}
+                  refreshKey={barcodeTick}
+                  label="Live Medical History Barcode"
+                  showHistoryDetails={true}
+                />
                 <button
                   type="button"
                   className="btn-pill-ghost"
@@ -736,6 +779,83 @@ function ProfileHubPanel({
                 </button>
               </div>
             </div>
+
+            {/* MAJOR MEDICAL EVENTS / SURGERIES / HOSPITALIZATIONS */}
+            <form
+              onSubmit={handleAddMajorEvent}
+              style={{
+                padding: '1rem',
+                borderRadius: '16px',
+                background: 'var(--card-solid)',
+                border: '1px solid var(--card-border)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.7rem'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <HeartPulse size={18} color="#ef4444" />
+                <h4 style={{ fontSize: '0.96rem' }}>Major Medical Events / Surgeries / Admissions</h4>
+              </div>
+              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                Record any major diagnosis, surgery, allergy, or hospital visit — your barcode updates automatically.
+              </p>
+
+              <div className="bento-2-col">
+                <label className="aarogya-label">
+                  Major Event / Diagnosis
+                  <input
+                    className="aarogya-input"
+                    required
+                    value={majorTitle}
+                    onChange={(e) => setMajorTitle(e.target.value)}
+                    placeholder="e.g., Appendix Surgery / Cardiac Stent / Severe Allergy"
+                  />
+                </label>
+                <label className="aarogya-label">
+                  Date
+                  <input
+                    className="aarogya-input"
+                    type="date"
+                    value={majorDate}
+                    onChange={(e) => setMajorDate(e.target.value)}
+                  />
+                </label>
+              </div>
+
+              <label className="aarogya-label">
+                Hospital / Medicine / Recovery Details (Optional)
+                <input
+                  className="aarogya-input"
+                  value={majorNotes}
+                  onChange={(e) => setMajorNotes(e.target.value)}
+                  placeholder="e.g., Treated at District Hospital, taking daily aspirin"
+                />
+              </label>
+
+              <button type="submit" className="btn-pill-primary" style={{ alignSelf: 'flex-start' }}>
+                Add Major Event & Update Barcode
+              </button>
+
+              {majorBanner && (
+                <div style={{ color: '#10b981', fontWeight: 700, fontSize: '0.84rem' }}>
+                  ✓ {majorBanner}
+                </div>
+              )}
+
+              {(user.profile?.majorEvents || []).length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.2rem' }}>
+                  {user.profile.majorEvents.map((ev) => (
+                    <div key={ev.id} className="aarogya-info-box" style={{ fontSize: '0.82rem' }}>
+                      <span>
+                        <strong>{ev.date}:</strong> {ev.title}
+                        {ev.notes ? ` — ${ev.notes}` : ''}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </form>
 
             <form
               onSubmit={handleSaveCitizenRecord}
@@ -1022,23 +1142,40 @@ function ProfileHubPanel({
                     border: '1px solid var(--accent)',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '0.45rem'
+                    gap: '0.55rem'
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap' }}>
-                    <strong>
-                      {foundCitizen.name} ({foundCitizen.healthId})
-                    </strong>
-                    <span className="aarogya-pill">{foundCitizen.profile?.assignedDepartment}</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.6rem' }}>
+                    <div>
+                      <strong>
+                        {foundCitizen.name} ({foundCitizen.healthId})
+                      </strong>
+                      <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+                        Gender: {foundCitizen.gender} · Age: {foundCitizen.profile?.age || '--'} · BMI:{' '}
+                        {foundCitizen.profile?.bmi || '--'} ({foundCitizen.profile?.bmiLabel || '--'})
+                      </div>
+                    </div>
+                    <IdBarcode
+                      value={foundCitizen.healthId}
+                      patientData={foundCitizen}
+                      refreshKey={barcodeTick}
+                      label="Synced Patient Barcode"
+                      showHistoryDetails={true}
+                    />
                   </div>
-                  <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                    Gender: {foundCitizen.gender} · Age: {foundCitizen.profile?.age || '--'} · BMI:{' '}
-                    {foundCitizen.profile?.bmi || '--'} ({foundCitizen.profile?.bmiLabel || '--'})
-                  </div>
+
                   <div style={{ fontSize: '0.84rem' }}>
                     <strong>Tagged Problems:</strong>{' '}
                     {(foundCitizen.profile?.healthProblems || []).join(', ') || 'None specified'}
                   </div>
+                  {(foundCitizen.profile?.majorEvents || []).length > 0 && (
+                    <div style={{ fontSize: '0.84rem' }}>
+                      <strong>Major Medical History:</strong>{' '}
+                      {foundCitizen.profile.majorEvents
+                        .map((ev) => `${ev.title} (${ev.date})`)
+                        .join(' · ')}
+                    </div>
+                  )}
                   {foundCitizen.profile?.writtenProblem && (
                     <div style={{ fontSize: '0.84rem' }}>
                       <strong>Patient Note:</strong> {foundCitizen.profile.writtenProblem}
@@ -1051,7 +1188,7 @@ function ProfileHubPanel({
                         className="aarogya-input"
                         value={docRemarkInput}
                         onChange={(e) => setDocRemarkInput(e.target.value)}
-                        placeholder="Add doctor clinical remark (notifies citizen)..."
+                        placeholder="Add doctor clinical remark (updates patient barcode & notifies citizen)..."
                       />
                       <button type="submit" className="btn-pill-primary" style={{ padding: '0.5rem 0.9rem' }}>
                         Send

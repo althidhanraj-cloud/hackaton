@@ -10,10 +10,15 @@ import {
   Siren,
   LayoutGrid,
   Activity,
-  Home
+  Home,
+  ClipboardList,
+  Bot,
+  Stethoscope,
+  GraduationCap
 } from 'lucide-react';
 
 export default function TopNav({
+  role = 'citizen',
   activeTab,
   setActiveTab,
   theme,
@@ -29,11 +34,25 @@ export default function TopNav({
     { id: 'night', label: 'Night', title: 'Night (7 PM–5 AM)', icon: Moon }
   ];
 
-  const tabs = [
-    { id: 'home', label: 'Overview', icon: Home },
-    { id: 'care', label: 'Care & Vitals', icon: Activity },
-    { id: 'ai-suite', label: 'AI & Village', icon: LayoutGrid }
-  ];
+  const tabsByRole = {
+    citizen: [
+      { id: 'home', label: 'Overview', icon: Home },
+      { id: 'care', label: 'Care & Vitals', icon: Activity },
+      { id: 'ai-suite', label: 'AI & Village', icon: LayoutGrid }
+    ],
+    student: [
+      { id: 'home', label: 'Student Hub', icon: GraduationCap },
+      { id: 'cases', label: 'Injury Cases', icon: ClipboardList },
+      { id: 'ai-suite', label: 'Study AI', icon: Bot }
+    ],
+    doctor: [
+      { id: 'home', label: 'Doctor Hub', icon: Stethoscope },
+      { id: 'care', label: 'Clinical Queue', icon: ClipboardList },
+      { id: 'ai-suite', label: 'Co-Pilot AI', icon: Bot }
+    ]
+  };
+
+  const tabs = tabsByRole[role] || tabsByRole.citizen;
 
   return (
     <header className="pill-nav">
@@ -80,7 +99,7 @@ export default function TopNav({
         </div>
       </button>
 
-      {/* Main Screens */}
+      {/* Role-Specific Top Tabs */}
       <nav style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
         {tabs.map((tab) => {
           const Icon = tab.icon;

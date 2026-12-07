@@ -106,9 +106,13 @@ export function normalizeUser(u) {
         (u.role === 'doctor' || u.role === 'student' ? 'General Medicine' : undefined),
       healthProblems: Array.isArray(profile.healthProblems) ? profile.healthProblems : [],
       writtenProblem: profile.writtenProblem || '',
+      majorEvents: Array.isArray(profile.majorEvents) ? profile.majorEvents : [],
       assignedDepartment:
         profile.assignedDepartment ||
-        detectDepartment(profile.healthProblems || [], profile.writtenProblem || ''),
+        detectDepartment(
+          [...(profile.healthProblems || []), ...(profile.majorEvents || []).map((m) => m.title)],
+          profile.writtenProblem || ''
+        ),
       doctorRemarks: Array.isArray(profile.doctorRemarks) ? profile.doctorRemarks : []
     }
   };
@@ -118,7 +122,6 @@ export function getSavedUsers() {
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_KEYS.USERS) || '[]');
     const normalized = raw.map(normalizeUser);
-    // Ensure a sample citizen record exists for instant Citizen Health ID lookup testing
     if (!normalized.some((u) => u.healthId === 'PLX-1001')) {
       normalized.push(
         normalizeUser({
@@ -139,6 +142,14 @@ export function getSavedUsers() {
             conditions: ['High BP', 'Diabetes / Sugar'],
             healthProblems: ['High BP / Chest Discomfort', 'Diabetes / High Sugar'],
             writtenProblem: 'Evening headache and mild dizziness when skipping afternoon walk.',
+            majorEvents: [
+              {
+                id: 'maj-1',
+                date: '2024-08',
+                title: 'Diagnosed Type-2 Diabetes & Hypertension',
+                notes: 'Started regular PHC monitoring & low-salt diet'
+              }
+            ],
             assignedDepartment: 'Cardiology',
             activityLevel: 'Light Walking',
             language: 'en',
@@ -178,6 +189,116 @@ export function findCitizenByHealthId(healthId) {
   return getSavedUsers().find(
     (u) => u.role === 'citizen' && String(u.healthId || '').toUpperCase() === target
   );
+}
+
+// Add a major medical event / surgery / hospitalization and auto-recalculate department
+export function addMajorMedicalEvent(user, { date, title, notes = '' }) {
+  if (!user || !title?.trim()) return user;
+  const existingEvents = Array.isArray(user.profile?.majorEvents) ? user.profile.majorEvents : [];
+  const nextEvents = [
+    {
+      id: `maj-${Date.now()}`,
+      date: (date || new Date().toISOString().slice(0, 10)).trim(),
+      title: title.trim(),
+      notes: notes.trim()
+    },
+    ...existingEvents
+  ];
+  const assignedDepartment = detectDepartment(
+    [...(user.profile?.healthProblems || []), ...nextEvents.map((e) => e.title)],
+    `${user.profile?.writtenProblem || ''} ${notes}`
+  );
+  return upsertUser({
+    ...user,
+    profile: {
+      ...user.profile,
+      majorEvents: nextEvents,
+      assignedDepartment
+    }
+  });
+}
+
+// Build live scannable barcode code + complete decoded medical history from basic intake & major updates
+export function buildPatientMedicalBarcode(source = {}) {
+  const storedRecord = source.healthId ? findCitizenByHealthId(source.healthId) : null;
+  const profile = {
+    ...(storedRecord?.profile || {}),
+    ...(source.profile || {})
+  };
+
+  const healthId = String(source.healthId || storedRecord?.healthId || 'PLX-1001').toUpperCase();
+  const name = source.name || storedRecord?.name || 'Citizen';
+  const gender = source.gender || storedRecord?.gender || profile.gender || '--';
+  const age = source.age || profile.age || '--';
+  const bmi = source.bmi || profile.bmi || '--';
+  const bmiLabel = source.bmiLabel || profile.bmiLabel || '';
+
+  const problems = Array.from(
+    new Set([
+      ...(Array.isArray(source.conditions) ? source.conditions : []),
+      ...(Array.isArray(source.healthProblems) ? source.healthProblems : []),
+      ...(Array.isArray(profile.healthProblems) ? profile.healthProblems : [])
+    ])
+  ).filter((item) => item && item !== 'None');
+
+  const majorEvents = Array.isArray(source.majorEvents)
+    ? source.majorEvents
+    : Array.isArray(profile.majorEvents)
+    ? profile.majorEvents
+    : [];
+
+  const doctorRemarks = Array.isArray(source.doctorRemarks)
+    ? source.doctorRemarks
+    : Array.isArray(profile.doctorRemarks)
+    ? profile.doctorRemarks
+    : [];
+
+  const injuries = getInjuryCases().filter(
+    (inj) => String(inj.citizenHealthId || '').toUpperCase() === healthId
+  );
+
+  const writtenNote = (source.writtenProblem || profile.writtenProblem || '').trim();
+  const sosInfo = profile.sosPhone ? `${profile.sosName || 'SOS'}: ${profile.sosPhone}` : '';
+
+  const fullHistoryPayload = [
+    `ID:${healthId}`,
+    `NAME:${name}`,
+    `BASIC:${gender}/${age}Y/BMI:${bmi}`,
+    `PROBLEMS:${problems.join(';') || 'None'}`,
+    `NOTE:${writtenNote || 'None'}`,
+    `MAJOR:${majorEvents.map((m) => `${m.date}:${m.title}`).join(';') || 'None'}`,
+    `INJURIES:${injuries.map((i) => `${i.id}:${i.injuryType}`).join(';') || 'None'}`,
+    `REMARKS:${doctorRemarks.map((r) => r.note).join(';') || 'None'}`,
+    `SOS:${sosInfo || '108'}`
+  ].join(' | ');
+
+  // Deterministic short hash so any change in basic info, major events, remarks, or injuries updates the barcode immediately
+  let hash = 2166136261;
+  for (let i = 0; i < fullHistoryPayload.length; i++) {
+    hash ^= fullHistoryPayload.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const shortSig = (hash >>> 0).toString(16).toUpperCase().padStart(4, '0').slice(0, 4);
+  const revCount = problems.length + majorEvents.length + doctorRemarks.length + injuries.length;
+
+  // Compact Code 128 value (keeps bars crisp & readable on phone cameras while changing on every update)
+  const barcodeValue = `${healthId}-R${revCount}-${shortSig}`;
+
+  return {
+    barcodeValue,
+    fullHistoryPayload,
+    summary: {
+      healthId,
+      name,
+      basicLine: `${gender} · Age ${age} · BMI ${bmi}${bmiLabel ? ` (${bmiLabel})` : ''}`,
+      problemsLine: problems.length ? problems.join(', ') : 'No chronic problems tagged',
+      writtenNote,
+      majorEvents,
+      doctorRemarks,
+      injuriesCount: injuries.length,
+      sosInfo
+    }
+  };
 }
 
 /* ========================================================= */
@@ -261,7 +382,6 @@ async function fetchWithTimeout(url, timeoutMs = 5000) {
   }
 }
 
-// 3-Tier Live Medical News: Private Flask Backend -> Live Filtered RSS -> Offline Backup
 export async function fetchLiveMedicalNews(forceRefresh = false) {
   if (!forceRefresh) {
     try {
@@ -281,7 +401,6 @@ export async function fetchLiveMedicalNews(forceRefresh = false) {
 
   const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-  // TIER 1: Private Flask Backend (keeps your NewsData.io API key 100% hidden on the server)
   try {
     const backendEndpoint = `${BACKEND_URL}/api/news${forceRefresh ? '?refresh=1' : ''}`;
     const res = await fetchWithTimeout(backendEndpoint, 5000);
@@ -298,16 +417,15 @@ export async function fetchLiveMedicalNews(forceRefresh = false) {
         try {
           localStorage.setItem(STORE_KEYS.NEWS_CACHE, JSON.stringify(payload));
         } catch {
-          // ignore storage quota errors
+          // ignore
         }
         return payload;
       }
     }
   } catch {
-    // Backend offline or timed out — smoothly fall back to Live RSS below
+    // fallback to RSS
   }
 
-  // TIER 2: Live Filtered Indian Medical & Accident RSS Fallback
   const collected = [];
   const feeds = [
     'https://health.economictimes.indiatimes.com/rss/topstories',
@@ -341,7 +459,7 @@ export async function fetchLiveMedicalNews(forceRefresh = false) {
         });
       }
     } catch {
-      // continue to next feed
+      // continue
     }
   }
 
@@ -366,12 +484,11 @@ export async function fetchLiveMedicalNews(forceRefresh = false) {
     try {
       localStorage.setItem(STORE_KEYS.NEWS_CACHE, JSON.stringify(payload));
     } catch {
-      // ignore storage quota errors
+      // ignore
     }
     return payload;
   }
 
-  // TIER 3: Offline Safety Backup
   return {
     live: false,
     sourceLabel: 'Offline Backup',
@@ -470,7 +587,7 @@ export function pushNotification({ targetRole = 'all', targetEmail = null, title
     ].slice(0, 40);
     localStorage.setItem(STORE_KEYS.NOTIFS, JSON.stringify(next));
   } catch {
-    // ignore storage errors
+    // ignore
   }
 }
 

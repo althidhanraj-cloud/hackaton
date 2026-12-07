@@ -38,7 +38,7 @@ const TEXT = {
     heroBadge: 'All-in-One Rural & Multilingual Health Platform',
     heroTitle: 'Healthcare, Village Vitals & Medical Learning — All Inside One Safe App',
     heroDesc:
-      'Supports 22 Scheduled Indian Languages + English. Citizens get a pulseX Health ID, auto BMI check, gender-smart health tools, minor injury AI triage, and 108 SOS. Students & Doctors collaborate by specialty.',
+      'Supports 22 Scheduled Indian Languages + English. Citizens get a pulseX Health ID with auto-updating medical barcode, auto BMI check, gender-smart health tools, minor injury AI triage, and 108 SOS. Students & Doctors collaborate by specialty.',
     heroCta: 'Get Started / Sign Up',
     returningBtn: 'Returning User? Log In',
     demoBadge: 'Instant Judge / Tester Mode',
@@ -50,7 +50,7 @@ const TEXT = {
     demoDoctor: 'Demo Doctor World (Cardiology + Approvals)',
     card1Title: 'Citizen World + Wellness AI',
     card1Desc:
-      'Unique pulseX Citizen Health ID, gender-smart Indian health chips, minor injury photo AI first aid, age-based exercises, and 108 SOS.',
+      'Unique pulseX Citizen Health ID, auto-updating medical barcode, gender-smart Indian health chips, minor injury photo AI first aid, and 108 SOS.',
     card2Title: 'Student World + Study AI',
     card2Desc:
       'Choose your medical department (Gynecology, Cardiology, Pediatrics, etc.), analyze real citizen cases under doctor review, and ask Doubt AI.',
@@ -171,7 +171,6 @@ export default function AuthOnboardingFlow({
   const [activeUser, setActiveUser] = useState(pendingUser || null);
   const [authBusy, setAuthBusy] = useState(false);
 
-  // Sign Up / Log In fields
   const [name, setName] = useState('');
   const [gender, setGender] = useState('Female');
   const [email, setEmail] = useState('');
@@ -185,6 +184,7 @@ export default function AuthOnboardingFlow({
   const [weight, setWeight] = useState('');
   const [healthProblems, setHealthProblems] = useState([]);
   const [writtenProblem, setWrittenProblem] = useState('');
+  const [initialMajorEvent, setInitialMajorEvent] = useState('');
   const [activityLevel, setActivityLevel] = useState('Light Walking');
   const [sosName, setSosName] = useState('');
   const [sosPhone, setSosPhone] = useState('');
@@ -231,6 +231,14 @@ export default function AuthOnboardingFlow({
           conditions: ['High BP', 'Diabetes / Sugar'],
           healthProblems: ['High BP / Chest Discomfort', 'Diabetes / High Sugar'],
           writtenProblem: 'Evening headache and mild dizziness when skipping afternoon walk.',
+          majorEvents: [
+            {
+              id: 'maj-1',
+              date: '2024-08',
+              title: 'Diagnosed Type-2 Diabetes & Hypertension',
+              notes: 'Started regular PHC monitoring & low-salt diet'
+            }
+          ],
           assignedDepartment: 'Cardiology',
           activityLevel: 'Light Walking',
           language,
@@ -387,6 +395,7 @@ export default function AuthOnboardingFlow({
           : ['High BP / Chest Discomfort', 'Diabetes / High Sugar']
       );
       setWrittenProblem('Mild tiredness in the evening and occasional headache.');
+      setInitialMajorEvent('Thyroid / Blood Pressure Checkup at PHC');
       setActivityLevel('Light Walking');
       setSosName('Family Contact');
       setSosPhone('9876543210');
@@ -411,7 +420,21 @@ export default function AuthOnboardingFlow({
       tone: 'good'
     };
     const numericAge = Number(age) || 30;
-    const assignedDept = detectDepartment(healthProblems, writtenProblem);
+    const majorEvents = initialMajorEvent.trim()
+      ? [
+          {
+            id: `maj-${Date.now()}`,
+            date: new Date().toISOString().slice(0, 10),
+            title: initialMajorEvent.trim(),
+            notes: 'Recorded during initial intake'
+          }
+        ]
+      : [];
+
+    const assignedDept = detectDepartment(
+      [...healthProblems, ...majorEvents.map((m) => m.title)],
+      writtenProblem
+    );
     const ageTrack =
       numericAge >= 60
         ? 'Senior (60+ Low-Impact Mobility & Balance)'
@@ -434,6 +457,7 @@ export default function AuthOnboardingFlow({
         conditions: healthProblems.length ? healthProblems : ['None'],
         healthProblems,
         writtenProblem: writtenProblem.trim(),
+        majorEvents,
         assignedDepartment: assignedDept,
         activityLevel,
         language,
@@ -446,7 +470,7 @@ export default function AuthOnboardingFlow({
     setActiveUser(updatedUser);
 
     const insights = [
-      `Your pulseX Citizen Health ID is ${updatedUser.healthId} — share this ID with Doctors or Students to let them view your health record safely.`,
+      `Your pulseX Citizen Health ID is ${updatedUser.healthId} — its scannable barcode automatically encodes your basic intake and updates whenever you add major events or doctor remarks.`,
       bmiData.bmi >= 25
         ? `Your BMI is ${bmiData.bmi} (${bmiData.label}). Steady daily walking and balanced local portions can gently lower strain on joints, sugar, and BP.`
         : `Your BMI is ${bmiData.bmi} (${bmiData.label}). Keep up consistent daily movement and balanced nutrition.`,
@@ -499,7 +523,6 @@ export default function AuthOnboardingFlow({
 
   return (
     <div>
-      {/* TOP PUBLIC PILL NAVBAR WITH 22-LANGUAGE CHANGER */}
       <nav className="pill-nav">
         <div
           style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', cursor: 'pointer' }}
@@ -577,7 +600,6 @@ export default function AuthOnboardingFlow({
       )}
 
       <div className="main-wrapper">
-        {/* STAGE 1: PUBLIC SHOWCASE LANDING PAGE */}
         {stage === 'landing' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
             <div className="bento-hero-grid">
@@ -669,7 +691,6 @@ export default function AuthOnboardingFlow({
           </div>
         )}
 
-        {/* STAGE 2: SIGN UP / LOG IN */}
         {stage === 'auth' && (
           <div className="bento-card" style={{ maxWidth: 490, margin: '1rem auto' }}>
             <div className="aarogya-tabs">
@@ -795,7 +816,6 @@ export default function AuthOnboardingFlow({
           </div>
         )}
 
-        {/* STAGE 3: ROLE-SPECIFIC ONBOARDING */}
         {stage === 'onboarding' && activeUser && (
           <div className="bento-card" style={{ maxWidth: 880, margin: '0.5rem auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
@@ -870,6 +890,17 @@ export default function AuthOnboardingFlow({
                       })}
                     </div>
                   </div>
+
+                  <label className="aarogya-label">
+                    Past Major Surgery / Hospitalization / Chronic Diagnosis (Optional — Encoded in Barcode)
+                    <input
+                      className="aarogya-input"
+                      type="text"
+                      value={initialMajorEvent}
+                      onChange={(e) => setInitialMajorEvent(e.target.value)}
+                      placeholder="e.g., Heart Stent (2024) / C-Section / Drug Allergy"
+                    />
+                  </label>
 
                   <label className="aarogya-label">
                     Write Your Health Problem / Symptoms / Current Medicines (Optional)

@@ -21,6 +21,7 @@ import HubDrawers from './components/HubDrawers';
 import CitizenHomeHub from './components/CitizenHomeHub';
 import StudentHomeHub from './components/StudentHomeHub';
 import DoctorHomeHub from './components/DoctorHomeHub';
+import { StudentCaseQueueModule, StudentDoubtAiModule } from './modules/student/StudentHubModules';
 import { getLanguageByCode } from './data/indianLanguages';
 import {
   STORE_KEYS,
@@ -265,7 +266,7 @@ export default function App() {
   };
 
   const isAuthenticatedAndReady = Boolean(currentUser && currentUser.onboarded);
-  const isSharedTab = ['care', 'ai-suite'].includes(activeTab);
+  const isSecondaryTab = ['care', 'ai-suite', 'cases'].includes(activeTab);
 
   return (
     <MotionConfig reducedMotion={reducedMotion ? 'user' : 'never'}>
@@ -291,7 +292,8 @@ export default function App() {
         ) : (
           <>
             <TopNav
-              activeTab={isSharedTab ? activeTab : 'home'}
+              role={role}
+              activeTab={isSecondaryTab ? activeTab : 'home'}
               setActiveTab={handleSelectNavTab}
               theme={theme}
               setTheme={setTheme}
@@ -381,35 +383,70 @@ export default function App() {
               </div>
             )}
 
-            {/* SHARED TOP-NAV PAGES FOR ALL 3 ROLES */}
-            {activeTab === 'care' && (
+            {/* ROLE-SPECIFIC SECONDARY TOP TABS */}
+            {activeTab === 'care' && role === 'citizen' && (
+              <CareVitalsPage reducedMotion={reducedMotion} onOpenSOS={() => setSosModalOpen(true)} />
+            )}
+
+            {activeTab === 'care' && role === 'doctor' && (
               <div>
-                {role !== 'citizen' && (
-                  <div className="main-wrapper" style={{ paddingBottom: 0 }}>
-                    <button type="button" className="btn-pill-ghost" onClick={returnToHub}>
-                      <ArrowLeft size={15} /> Back to {hubLabel}
-                    </button>
-                  </div>
-                )}
-                <CareVitalsPage reducedMotion={reducedMotion} onOpenSOS={() => setSosModalOpen(true)} />
+                <div className="main-wrapper" style={{ paddingBottom: 0 }}>
+                  <button type="button" className="btn-pill-ghost" onClick={returnToHub}>
+                    <ArrowLeft size={15} /> Back to {hubLabel}
+                  </button>
+                </div>
+                <DoctorWorldPage reducedMotion={reducedMotion} cases={cases} onApproveCase={handleApproveCase} />
               </div>
             )}
 
-            {activeTab === 'ai-suite' && (
-              <div>
-                {role !== 'citizen' && (
-                  <div className="main-wrapper" style={{ paddingBottom: 0 }}>
-                    <button type="button" className="btn-pill-ghost" onClick={returnToHub}>
-                      <ArrowLeft size={15} /> Back to {hubLabel}
+            {activeTab === 'cases' && role === 'student' && (
+              <div className="main-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                <button type="button" className="btn-pill-ghost" style={{ alignSelf: 'flex-start' }} onClick={returnToHub}>
+                  <ArrowLeft size={15} /> Back to {hubLabel}
+                </button>
+                <StudentCaseQueueModule user={currentUser} onDataChanged={refreshNotifCount} />
+              </div>
+            )}
+
+            {activeTab === 'ai-suite' && role === 'citizen' && (
+              <AiVillagePage reducedMotion={reducedMotion} onOpenSOS={() => setSosModalOpen(true)} />
+            )}
+
+            {activeTab === 'ai-suite' && role === 'student' && (
+              <div className="main-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                <button type="button" className="btn-pill-ghost" style={{ alignSelf: 'flex-start' }} onClick={returnToHub}>
+                  <ArrowLeft size={15} /> Back to {hubLabel}
+                </button>
+                <StudentDoubtAiModule user={currentUser} languageObj={activeLangObj} />
+              </div>
+            )}
+
+            {activeTab === 'ai-suite' && role === 'doctor' && (
+              <div className="main-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                <button type="button" className="btn-pill-ghost" style={{ alignSelf: 'flex-start' }} onClick={returnToHub}>
+                  <ArrowLeft size={15} /> Back to {hubLabel}
+                </button>
+                <div className="bento-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+                  <div>
+                    <h3>pulseX Clinical Co-Pilot & Health ID Lookup</h3>
+                    <p style={{ fontSize: '0.86rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
+                      Launch your Clinical Co-Pilot assistant or open any Citizen Health ID record.
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <button type="button" className="btn-pill-primary" onClick={() => setAssistantMode('ai')}>
+                      <Bot size={15} /> Open Co-Pilot AI
+                    </button>
+                    <button type="button" className="btn-pill-ghost" onClick={() => setHubPanel('profile')}>
+                      Lookup Citizen Health ID
                     </button>
                   </div>
-                )}
-                <AiVillagePage reducedMotion={reducedMotion} onOpenSOS={() => setSosModalOpen(true)} />
+                </div>
               </div>
             )}
 
             {/* ROLE-SPECIFIC HOME HUBS */}
-            {!isSharedTab && role === 'citizen' && (
+            {!isSecondaryTab && role === 'citizen' && (
               <CitizenHomeHub
                 user={currentUser}
                 language={language}
@@ -420,7 +457,7 @@ export default function App() {
               />
             )}
 
-            {!isSharedTab && role === 'student' && !showClassicWorld && (
+            {!isSecondaryTab && role === 'student' && !showClassicWorld && (
               <StudentHomeHub
                 user={currentUser}
                 language={language}
@@ -430,7 +467,7 @@ export default function App() {
                 onRefreshNotifCount={refreshNotifCount}
               />
             )}
-            {!isSharedTab && role === 'student' && showClassicWorld && (
+            {!isSecondaryTab && role === 'student' && showClassicWorld && (
               <div>
                 <div className="main-wrapper" style={{ paddingBottom: 0 }}>
                   <button type="button" className="btn-pill-ghost" onClick={() => setShowClassicWorld(false)}>
@@ -441,7 +478,7 @@ export default function App() {
               </div>
             )}
 
-            {!isSharedTab && role === 'doctor' && !showClassicWorld && (
+            {!isSecondaryTab && role === 'doctor' && !showClassicWorld && (
               <DoctorHomeHub
                 user={currentUser}
                 language={language}
@@ -452,7 +489,7 @@ export default function App() {
                 onRefreshNotifCount={refreshNotifCount}
               />
             )}
-            {!isSharedTab && role === 'doctor' && showClassicWorld && (
+            {!isSecondaryTab && role === 'doctor' && showClassicWorld && (
               <div>
                 <div className="main-wrapper" style={{ paddingBottom: 0 }}>
                   <button type="button" className="btn-pill-ghost" onClick={() => setShowClassicWorld(false)}>

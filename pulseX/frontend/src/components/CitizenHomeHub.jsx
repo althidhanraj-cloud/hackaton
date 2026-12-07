@@ -181,7 +181,12 @@ export default function CitizenHomeHub({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
-            <IdBarcode value={snapshot.healthId} label="pulseX Citizen ID" />
+            <IdBarcode
+              value={snapshot.healthId}
+              patientData={{ ...snapshot, profile: user?.profile }}
+              refreshKey={refreshTick}
+              label="pulseX Medical History ID"
+            />
 
             <label className="aarogya-label" style={{ minWidth: 220 }}>
               Active Family Member

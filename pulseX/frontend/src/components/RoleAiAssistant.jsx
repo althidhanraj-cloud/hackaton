@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Bot,
   Send,
@@ -15,6 +15,26 @@ import IndianLanguagePicker from './IndianLanguagePicker';
 import { getLanguageByCode } from '../data/indianLanguages';
 import { askHybridHealthAi } from '../data/linkedHealthChain';
 
+function renderFormattedText(text) {
+  return String(text || '')
+    .split('\n')
+    .map((line, i) => {
+      const cleanedLine = line.replace(/^\s*\*\s+/, '• ');
+      const parts = cleanedLine.split(/(\*\*[^*]+\*\*)/g);
+      return (
+        <div key={i} style={{ marginBottom: i < text.split('\n').length - 1 ? '0.3rem' : 0 }}>
+          {parts.map((part, idx) =>
+            part.startsWith('**') && part.endsWith('**') ? (
+              <strong key={idx}>{part.slice(2, -2)}</strong>
+            ) : (
+              <span key={idx}>{part}</span>
+            )
+          )}
+        </div>
+      );
+    });
+}
+
 export default function RoleAiAssistant({
   user,
   role,
@@ -30,6 +50,7 @@ export default function RoleAiAssistant({
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [messages, setMessages] = useState([]);
+  const chatEndRef = useRef(null);
 
   const langObj = getLanguageByCode(language);
 
@@ -53,6 +74,10 @@ export default function RoleAiAssistant({
     setMessages([{ sender: 'ai', text: greeting, source: 'pulseX Ready' }]);
   }, [role, language, user, cases, langObj.greeting, langObj.name, langObj.native]);
 
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, busy, panelTab]);
+
   const quickPrompts =
     role === 'citizen'
       ? [
@@ -75,7 +100,8 @@ export default function RoleAiAssistant({
   const handleSpeak = (text) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
+    const cleanSpeech = String(text || '').replace(/\*\*/g, '').replace(/^\s*\*\s+/gm, '');
+    const utter = new SpeechSynthesisUtterance(cleanSpeech);
     utter.lang = langObj.locale || 'en-IN';
     utter.rate = 0.9;
     window.speechSynthesis.speak(utter);
@@ -148,14 +174,26 @@ export default function RoleAiAssistant({
 
   return (
     <div className="aarogya-drawer-backdrop" onClick={onClose}>
-      <div className="bento-card aarogya-drawer" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="bento-card aarogya-drawer"
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          height: '92vh',
+          maxHeight: '92vh',
+          overflow: 'hidden'
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
         <div
           style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
             gap: '0.75rem',
-            marginBottom: '0.85rem'
+            marginBottom: '0.65rem',
+            flexShrink: 0
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -179,8 +217,9 @@ export default function RoleAiAssistant({
           </button>
         </div>
 
+        {/* Mode Tabs for Citizen */}
         {role === 'citizen' && (
-          <div className="aarogya-tabs" style={{ marginBottom: '0.75rem' }}>
+          <div className="aarogya-tabs" style={{ marginBottom: '0.6rem', flexShrink: 0 }}>
             <button
               className={`aarogya-tab ${panelTab === 'ai' ? 'active' : ''}`}
               onClick={() => setPanelTab('ai')}
@@ -197,22 +236,31 @@ export default function RoleAiAssistant({
         )}
 
         {panelTab === 'ai' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', flex: 1 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.55rem',
+              flex: 1,
+              minHeight: 0
+            }}
+          >
+            {/* Controls & Quick Prompts */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', flexShrink: 0 }}>
               <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   className="btn-pill-ghost"
-                  style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}
+                  style={{ padding: '0.36rem 0.75rem', fontSize: '0.78rem' }}
                   onClick={() => setShowLangBox((prev) => !prev)}
                 >
-                  <Languages size={14} color="var(--accent)" /> Change Language ({langObj.native})
+                  <Languages size={14} color="var(--accent)" /> {langObj.native}
                 </button>
                 {lastAiMessage && (
                   <button
                     type="button"
                     className="btn-pill-ghost"
-                    style={{ padding: '0.4rem 0.75rem', fontSize: '0.8rem' }}
+                    style={{ padding: '0.36rem 0.75rem', fontSize: '0.78rem' }}
                     onClick={() => handleSpeak(lastAiMessage)}
                   >
                     <Volume2 size={14} /> Listen
@@ -223,7 +271,7 @@ export default function RoleAiAssistant({
               {role === 'citizen' && (
                 <button
                   className="btn-pill-ghost"
-                  style={{ borderColor: '#ef4444', color: '#ef4444', padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}
+                  style={{ borderColor: '#ef4444', color: '#ef4444', padding: '0.36rem 0.75rem', fontSize: '0.78rem' }}
                   onClick={onOpenSOS}
                 >
                   <PhoneCall size={14} /> 108 SOS
@@ -232,24 +280,41 @@ export default function RoleAiAssistant({
             </div>
 
             {showLangBox && (
-              <IndianLanguagePicker
-                selectedCode={language}
-                onChange={(code) => {
-                  setLanguage(code);
-                  setShowLangBox(false);
-                }}
-              />
+              <div style={{ flexShrink: 0 }}>
+                <IndianLanguagePicker
+                  selectedCode={language}
+                  onChange={(code) => {
+                    setLanguage(code);
+                    setShowLangBox(false);
+                  }}
+                />
+              </div>
             )}
 
-            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', flexShrink: 0 }}>
               {quickPrompts.map((qp) => (
-                <button key={qp} type="button" className="aarogya-chip" onClick={() => handleSend(qp)}>
+                <button
+                  key={qp}
+                  type="button"
+                  className="aarogya-chip"
+                  style={{ fontSize: '0.76rem', padding: '0.32rem 0.65rem' }}
+                  onClick={() => handleSend(qp)}
+                >
                   {qp}
                 </button>
               ))}
             </div>
 
-            <div className="aarogya-chat-log">
+            {/* Scrollable Messages Area */}
+            <div
+              className="aarogya-chat-log"
+              style={{
+                flex: 1,
+                minHeight: 0,
+                overflowY: 'auto',
+                paddingRight: '0.25rem'
+              }}
+            >
               {messages.map((m, idx) => (
                 <div
                   key={idx}
@@ -260,26 +325,40 @@ export default function RoleAiAssistant({
                       {m.source}
                     </div>
                   )}
-                  {m.text}
+                  {m.sender === 'ai' ? renderFormattedText(m.text) : m.text}
                 </div>
               ))}
               {busy && <div className="aarogya-msg ai">Thinking...</div>}
+              <div ref={chatEndRef} />
             </div>
 
+            {/* Pinned Bottom Input Bar */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 handleSend();
               }}
-              style={{ display: 'flex', gap: '0.5rem' }}
+              style={{
+                display: 'flex',
+                gap: '0.5rem',
+                paddingTop: '0.45rem',
+                borderTop: '1px solid var(--card-border)',
+                flexShrink: 0
+              }}
             >
               <input
                 className="aarogya-input"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Type your question here..."
+                style={{ flex: 1 }}
               />
-              <button type="submit" className="btn-pill-primary" disabled={busy} style={{ padding: '0.65rem 1rem' }}>
+              <button
+                type="submit"
+                className="btn-pill-primary"
+                disabled={busy || !input.trim()}
+                style={{ padding: '0.65rem 1rem', flexShrink: 0 }}
+              >
                 <Send size={16} />
               </button>
             </form>
@@ -287,7 +366,7 @@ export default function RoleAiAssistant({
         )}
 
         {panelTab === 'wellness' && role === 'citizen' && (
-          <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div style={{ overflowY: 'auto', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <div className="aarogya-info-box">
               <CheckCircle2 size={18} color="var(--accent)" />
               <span>
